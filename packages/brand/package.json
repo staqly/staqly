@@ -27,8 +27,8 @@
   },
   "dependencies": {
     "cn": "^0.5.2",
-    "posthog-js": "1.447.3",
-    "simple-icons": "16.37.0"
+    "posthog-js": "1.454.2",
+    "simple-icons": "16.38.1"
   },
   "peerDependencies": {
     "lucide-react": ">=1.50.0",
@@ -38,9 +38,9 @@
     "@stylistic/eslint-plugin": "^5.10.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
-    "lucide-react": "^1.70.0",
-    "oxfmt": "^0.77.0",
-    "oxlint": "^1.92.0",
+    "lucide-react": "^1.79.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
     "react": "19.3.1",
     "typescript": "^7.0.2"
   }
