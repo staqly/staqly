@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@mlc-ai/web-llm": "0.2.87",
-    "@stylistic/eslint-plugin": "^5.10.0",
+    "@stylistic/eslint-plugin": "^6.0.1",
     "@tailwindcss/turbopack": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
