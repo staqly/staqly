@@ -36,6 +36,7 @@ var lastAttempt = map[string]string{
 	"analyze_responses": "nothing: the analysis is asked for again with the next responses",
 	"sync_events":       "nothing: the next sync reads the platform again",
 	"welcome_email":     "nothing: an email that could not be sent is not sent late",
+	"admin_alert":       "nothing: the operator misses one Telegram message; the admin panel still lists it",
 }
 
 func TestEveryJobKindSaysWhatItsLastFailureLeaves(t *testing.T) {

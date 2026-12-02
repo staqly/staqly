@@ -452,6 +452,9 @@ func (s *Service) upsertUser(ctx context.Context, q *db.Queries, id Identity) (d
 			return db.User{}, err
 		}
 		s.trackAs(q, Principal{Kind: PrincipalSession, UserID: u.ID}, "user_signed_up", "method", id.Provider)
+		if err := s.queueAdminAlert(ctx, q, "", "signup:"+u.ID, "New sign-up\nUser: "+nameAndEmail(name, email)+"\nMethod: "+id.Provider); err != nil {
+			return db.User{}, err
+		}
 		return u, q.CreateIdentity(ctx, db.CreateIdentityParams{Provider: id.Provider, Subject: id.Subject, UserID: u.ID, Email: email,
 			CreatedAt: now, LastLoginAt: nullStr(now)})
 	case err != nil:

@@ -79,6 +79,7 @@ type jobPayload struct {
 	AttemptID  string `json:"attempt_id,omitempty"` // target_timeout: the attempt it times out
 	Welcome    string `json:"welcome,omitempty"`    // welcome_email: which one (welcomeTrial..., emailPaymentFailed..., emailSignup...)
 	Interval   string `json:"interval,omitempty"`   // welcome_email: the billing interval (paid)
+	Message    string `json:"message,omitempty"`    // admin_alert: the text for the operator's chat
 }
 
 func parsePayload(raw string) jobPayload {
@@ -131,6 +132,8 @@ func (s *Service) execJob(ctx context.Context, kind string, a jobArgs) error {
 		return s.syncEvents(ctx, p.ChannelID)
 	case "welcome_email":
 		return s.runWelcomeEmail(ctx, a.WorkspaceID, p)
+	case "admin_alert":
+		return s.runAdminAlert(ctx, p)
 	}
 	if run, ok := testJobKinds[kind]; ok {
 		return run(ctx, a)

@@ -222,6 +222,7 @@ More in [Alerts → Configuration](/automation/alerts#configuration).
 | `POSTHOG_KEY` | — | Send product analytics and error reports to your own PostHog project (its project token, `phc_...`). Off when empty: nothing is sent. See [Analytics](/self-hosting/analytics). |
 | `POSTHOG_HOST` | `https://eu.i.posthog.com` | PostHog ingestion host (US cloud, self-hosted PostHog or a reverse proxy). |
 | `POSTHOG_ENVIRONMENT` | `production` | Added to every event; `development` and `test` are meant to be filtered out of dashboards. |
+| `ADMIN_TELEGRAM_BOT_TOKEN`, `ADMIN_TELEGRAM_CHAT_ID` | — | Cloud mode: tell the operator about each new account and each subscription that starts (trial or paid) or ends, in one Telegram chat (a bot's token from @BotFather and the chat's id). Off unless both are set. |
 | `RATE_LIMIT_DISABLED` | `false` | Turn off rate limits. |
 | `RATE_LIMIT_PER_MINUTE` | `10` | Sensitive unauthenticated endpoints, per IP. `RATE_LIMIT_BURST` defaults to the same value. |
 
