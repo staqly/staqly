@@ -42,7 +42,7 @@ export function TelegramConnect({
   // A code as the panel opens.
   useEffect(() => {
     start.mutate()
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per opening
+    // oxlint-disable-next-line react/exhaustive-deps, react/exhaustive-effect-dependencies -- once per opening
   }, [])
 
   // Once per code: onDone and the query's data change identity on every render, so without this guard the toast

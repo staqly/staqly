@@ -72,7 +72,7 @@ export function OAuthCallback() {
     if (!pending) {
       land(error, channel, errorCode)
     }
-    // oxlint-disable-next-line react/exhaustive-deps -- land is recreated every render; these inputs decide it
+    // oxlint-disable-next-line react/exhaustive-deps, react/exhaustive-effect-dependencies -- land is recreated every render; these inputs decide it
   }, [pending, error, channel, errorCode])
 
   const pc = useQuery({
@@ -92,7 +92,7 @@ export function OAuthCallback() {
     if (pc.error) {
       land(errorMessage(pc.error), null)
     }
-    // oxlint-disable-next-line react/exhaustive-deps -- runs when the pending sign-in failed to load
+    // oxlint-disable-next-line react/exhaustive-deps, react/exhaustive-effect-dependencies -- runs when the pending sign-in failed to load
   }, [pc.error])
 
   if (pending && pc.data) {

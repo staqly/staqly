@@ -1108,7 +1108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       openConnectDevice: () => setConnectOpen(true),
       assistant: hasAssistant ? { open: assistantOpen, toggle: () => openAssistant(!assistantOpen) } : null,
     }),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- openAssistant only sets state
+    // oxlint-disable-next-line react/exhaustive-deps, react/memo-dependencies -- openAssistant only sets state
     [setCreateOpen, setCommandOpen, setConnectOpen, hasAssistant, assistantOpen],
   )
 
