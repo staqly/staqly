@@ -1369,6 +1369,9 @@ func (s *Service) applySubscription(ctx context.Context, q *db.Queries, sub stri
 	if err := s.welcomeSubscription(ctx, q, cur, sub); err != nil {
 		return err
 	}
+	if err := s.alertSubscription(ctx, q, cur, sub); err != nil {
+		return err
+	}
 	if err := s.settleTrial(ctx, q, ws, sub); err != nil {
 		return err
 	}
