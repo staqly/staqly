@@ -1354,7 +1354,7 @@ function DockedPanel({
     const t = window.setTimeout(onGone, SLIDE_MS)
 
     return () => window.clearTimeout(t)
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- onGone only clears the parent's flag
+    // oxlint-disable-next-line react/exhaustive-deps, react/exhaustive-effect-dependencies -- onGone only clears the parent's flag
   }, [open])
   // One element whatever the mode, so the chat (and an answer on its way) stays mounted.
   const children = (
@@ -1372,7 +1372,7 @@ function DockedPanel({
     onExpandedChange?.(expanded)
 
     return () => onExpandedChange?.(false)
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- onExpandedChange only sets the shell's state
+    // oxlint-disable-next-line react/exhaustive-deps, react/exhaustive-effect-dependencies -- onExpandedChange only sets the shell's state
   }, [expanded])
 
   useEffect(() => {

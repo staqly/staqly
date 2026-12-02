@@ -21,7 +21,7 @@
 # Stage 1: dashboard static export (only the dashboard's slice of the pnpm
 # workspace, exactly what pnpm-lock.yaml says)
 # ─────────────────────────────────────────────────────────────────────────────
-FROM --platform=$BUILDPLATFORM node:26.13.0-alpine AS node
+FROM --platform=$BUILDPLATFORM node:26.14.0-alpine AS node
 ENV NEXT_TELEMETRY_DISABLED=1 PNPM_HOME=/pnpm
 WORKDIR /repo
 # pnpm (packageManager in package.json) fetched once into its own layer, not on every source change

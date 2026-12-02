@@ -27,20 +27,20 @@
   },
   "dependencies": {
     "cn": "^0.5.2",
-    "posthog-js": "1.447.3",
-    "simple-icons": "16.37.0"
+    "posthog-js": "1.456.3",
+    "simple-icons": "16.39.0"
   },
   "peerDependencies": {
     "lucide-react": ">=1.50.0",
     "react": "^19.3.0"
   },
   "devDependencies": {
-    "@stylistic/eslint-plugin": "^5.10.0",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "lucide-react": "^1.70.0",
-    "oxfmt": "^0.77.0",
-    "oxlint": "^1.92.0",
+    "@stylistic/eslint-plugin": "^6.0.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "lucide-react": "^1.85.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "react": "19.3.1",
     "typescript": "^7.0.2"
   }
