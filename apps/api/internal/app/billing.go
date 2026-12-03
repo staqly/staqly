@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -1059,15 +1060,66 @@ type stripeSubscription struct {
 	CancellationDetails struct {
 		Reason string `json:"reason"` // cancellation_requested, payment_disputed, payment_failed
 	} `json:"cancellation_details"`
+	// Items: Stripe embeds the first 10; stripeKeyed reads the rest (completeItems), so Data is all of them.
 	Items struct {
-		Data []struct {
-			ID                 string      `json:"id"`
-			Quantity           int64       `json:"quantity"`
-			CurrentPeriodStart int64       `json:"current_period_start"`
-			CurrentPeriodEnd   int64       `json:"current_period_end"`
-			Price              stripePrice `json:"price"`
-		} `json:"data"`
+		Data    []stripeSubscriptionItem `json:"data"`
+		HasMore bool                     `json:"has_more"`
 	} `json:"items"`
+}
+
+type stripeSubscriptionItem struct {
+	ID                 string      `json:"id"`
+	Quantity           int64       `json:"quantity"`
+	CurrentPeriodStart int64       `json:"current_period_start"`
+	CurrentPeriodEnd   int64       `json:"current_period_end"`
+	Price              stripePrice `json:"price"`
+}
+
+// subscription lets stripeKeyed find a subscription it decoded, also inside a struct that embeds one.
+func (sub *stripeSubscription) subscription() *stripeSubscription { return sub }
+
+// completeItems reads the items Stripe left out of a subscription (more than 10: a plan and many add-ons), so
+// nothing that looks for the plan's item or an add-on's misses one.
+func (s *Service) completeItems(ctx context.Context, sub *stripeSubscription) error {
+	if !sub.Items.HasMore || sub.ID == "" {
+		return nil
+	}
+	items, err := stripeListAll[stripeSubscriptionItem](ctx, s, "/v1/subscription_items",
+		url.Values{"subscription": {sub.ID}}, func(it stripeSubscriptionItem) string { return it.ID })
+	if err != nil {
+		return err
+	}
+	sub.Items.Data, sub.Items.HasMore = items, false
+	return nil
+}
+
+// stripeListMaxPages bounds stripeListAll: 100 pages of 100, far beyond any customer's subscriptions, invoices,
+// items or products, so a runaway list can't hold a request forever.
+const stripeListMaxPages = 100
+
+// stripeListAll reads every page of a Stripe list (limit 100, starting_after the last item's id). q is not changed.
+func stripeListAll[T any](ctx context.Context, s *Service, path string, q url.Values, id func(T) string) ([]T, error) {
+	q = maps.Clone(q)
+	if q == nil {
+		q = url.Values{}
+	}
+	q.Set("limit", "100")
+	var out []T
+	for range stripeListMaxPages {
+		var page struct {
+			Data    []T  `json:"data"`
+			HasMore bool `json:"has_more"`
+		}
+		if err := s.stripe(ctx, "GET", path+"?"+q.Encode(), nil, &page); err != nil {
+			return nil, err
+		}
+		out = append(out, page.Data...)
+		if !page.HasMore || len(page.Data) == 0 {
+			return out, nil
+		}
+		q.Set("starting_after", id(page.Data[len(page.Data)-1]))
+	}
+	return nil, fmt.Errorf("stripe: %s has more than %d pages", path, stripeListMaxPages)
 }
 
 // plan: the plan the subscription's price stands for ("" when it maps to none).
@@ -1558,17 +1610,16 @@ func (s *Service) voidUnpaidInvoices(ctx context.Context, sub stripeSubscription
 	if sub.Status != "canceled" || sub.CancellationDetails.Reason != "payment_failed" {
 		return
 	}
-	var list struct {
-		Data []struct {
-			ID string `json:"id"`
-		} `json:"data"`
+	type invoice struct {
+		ID string `json:"id"`
 	}
-	q := url.Values{"subscription": {sub.ID}, "status": {"open"}, "limit": {"100"}}
-	if err := s.stripe(ctx, "GET", "/v1/invoices?"+q.Encode(), nil, &list); err != nil {
+	invoices, err := stripeListAll(ctx, s, "/v1/invoices", url.Values{"subscription": {sub.ID}, "status": {"open"}},
+		func(inv invoice) string { return inv.ID })
+	if err != nil {
 		s.logger(ctx).Warn("billing: open invoices of an ended subscription not read", "err", err)
 		return
 	}
-	for _, inv := range list.Data {
+	for _, inv := range invoices {
 		// One paid or voided meanwhile is refused by Stripe: logged, and not listed as open the next time.
 		if err := s.stripe(ctx, "POST", "/v1/invoices/"+url.PathEscape(inv.ID)+"/void", nil, nil); err != nil {
 			s.logger(ctx).Warn("billing: open invoice of an ended subscription not voided", "err", err)
@@ -1628,14 +1679,11 @@ func (s *Service) cancelSubscription(ctx context.Context, workspaceID string) er
 		if err := s.expireOpenCheckouts(ctx, w.StripeCustomerID.String); err != nil {
 			return err
 		}
-		var list struct {
-			Data []stripeSubscription `json:"data"`
-		}
-		q := url.Values{"customer": {w.StripeCustomerID.String}, "limit": {"100"}}
-		if err := s.stripe(ctx, "GET", "/v1/subscriptions?"+q.Encode(), nil, &list); err != nil {
+		subs, err := stripeListAll(ctx, s, "/v1/subscriptions", url.Values{"customer": {w.StripeCustomerID.String}}, func(s stripeSubscription) string { return s.ID })
+		if err != nil {
 			return err
 		}
-		for _, sub := range list.Data {
+		for _, sub := range subs {
 			if cancellableSubscription(sub.Status) && !slices.Contains(ids, sub.ID) {
 				ids = append(ids, sub.ID)
 			}
@@ -1687,7 +1735,13 @@ func (s *Service) stripeKeyed(ctx context.Context, method, path string, form url
 			if out == nil {
 				return nil
 			}
-			return json.Unmarshal(raw, out)
+			if err := json.Unmarshal(raw, out); err != nil {
+				return err
+			}
+			if sub, ok := out.(interface{ subscription() *stripeSubscription }); ok {
+				return s.completeItems(ctx, sub.subscription())
+			}
+			return nil
 		}
 		var e struct {
 			Error struct {

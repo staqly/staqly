@@ -197,21 +197,22 @@ func (s *Service) pendingPayment(ctx context.Context, pu stripePendingUpdate, ra
 
 // invoicePaymentIntent: the payment intent of an invoice's default payment (Stripe API 2025-03-31 on), "" if none.
 func (s *Service) invoicePaymentIntent(ctx context.Context, invoiceID string) string {
-	var list struct {
-		Data []struct {
-			IsDefault bool `json:"is_default"`
-			Payment   struct {
-				Type          string `json:"type"`
-				PaymentIntent string `json:"payment_intent"`
-			} `json:"payment"`
-		} `json:"data"`
+	type invoicePayment struct {
+		ID        string `json:"id"`
+		IsDefault bool   `json:"is_default"`
+		Payment   struct {
+			Type          string `json:"type"`
+			PaymentIntent string `json:"payment_intent"`
+		} `json:"payment"`
 	}
-	q := url.Values{"invoice": {invoiceID}, "limit": {"10"}}
-	if err := s.stripe(ctx, "GET", "/v1/invoice_payments?"+q.Encode(), nil, &list); err != nil {
+	// Every payment of the invoice: each retry of a failed renewal can add one, so the default may be past the tenth.
+	payments, err := stripeListAll(ctx, s, "/v1/invoice_payments", url.Values{"invoice": {invoiceID}},
+		func(p invoicePayment) string { return p.ID })
+	if err != nil {
 		return ""
 	}
 	id := ""
-	for _, p := range list.Data {
+	for _, p := range payments {
 		if p.Payment.Type != "payment_intent" || p.Payment.PaymentIntent == "" {
 			continue
 		}

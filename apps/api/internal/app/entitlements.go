@@ -388,21 +388,21 @@ func (s *Service) stripeAddons(ctx context.Context) ([]Addon, error) {
 		return v, nil
 	}
 	addonCache.Unlock()
-	var list struct {
-		Data []struct {
-			Name              string            `json:"name"`
-			Description       string            `json:"description"`
-			Metadata          map[string]string `json:"metadata"`
-			MarketingFeatures []struct {
-				Name string `json:"name"`
-			} `json:"marketing_features"`
-		} `json:"data"`
+	type product struct {
+		ID                string            `json:"id"`
+		Name              string            `json:"name"`
+		Description       string            `json:"description"`
+		Metadata          map[string]string `json:"metadata"`
+		MarketingFeatures []struct {
+			Name string `json:"name"`
+		} `json:"marketing_features"`
 	}
-	if err := s.stripe(ctx, "GET", "/v1/products?active=true&limit=100", nil, &list); err != nil {
+	products, err := stripeListAll(ctx, s, "/v1/products", url.Values{"active": {"true"}}, func(p product) string { return p.ID })
+	if err != nil {
 		return nil, err
 	}
 	out := []Addon{}
-	for _, p := range list.Data {
+	for _, p := range products {
 		id := p.Metadata["staqly_addon"]
 		if p.Metadata["staqly_kind"] != "addon" || id == "" {
 			continue
@@ -684,30 +684,29 @@ func (s *Service) cancelPendingAddon(ctx context.Context, subscriptionID, id str
 // was added and never paid) and says whether there was one and all of them are void now. An invoice with other
 // lines (a renewal) stays; one that can't be read or voided is logged and counts as not voided, so the removal
 // credits the item as usual.
-// shortcut: the newest 10 open invoices and each one's first 10 lines; an invoice of one add-on has one or two.
+// Every open invoice; one whose embedded lines go on past the first 10 (has_more) has other lines, so it stays.
 func (s *Service) voidInvoicesOf(ctx context.Context, subscriptionID, item string) bool {
-	var list struct {
-		Data []struct {
-			ID    string `json:"id"`
-			Lines struct {
-				Data []struct {
-					SubscriptionItem string `json:"subscription_item"` // before Stripe API 2025-03-31
-					Parent           struct {
-						SubscriptionItemDetails struct {
-							SubscriptionItem string `json:"subscription_item"`
-						} `json:"subscription_item_details"`
-					} `json:"parent"`
-				} `json:"data"`
-				HasMore bool `json:"has_more"`
-			} `json:"lines"`
-		} `json:"data"`
+	type invoice struct {
+		ID    string `json:"id"`
+		Lines struct {
+			Data []struct {
+				SubscriptionItem string `json:"subscription_item"` // before Stripe API 2025-03-31
+				Parent           struct {
+					SubscriptionItemDetails struct {
+						SubscriptionItem string `json:"subscription_item"`
+					} `json:"subscription_item_details"`
+				} `json:"parent"`
+			} `json:"data"`
+			HasMore bool `json:"has_more"`
+		} `json:"lines"`
 	}
-	q := url.Values{"subscription": {subscriptionID}, "status": {"open"}, "limit": {"10"}}
-	if err := s.stripe(ctx, "GET", "/v1/invoices?"+q.Encode(), nil, &list); err != nil {
+	invoices, err := stripeListAll(ctx, s, "/v1/invoices", url.Values{"subscription": {subscriptionID}, "status": {"open"}},
+		func(inv invoice) string { return inv.ID })
+	if err != nil {
 		return false
 	}
 	found, voided := 0, 0
-	for _, inv := range list.Data {
+	for _, inv := range invoices {
 		only := len(inv.Lines.Data) > 0 && !inv.Lines.HasMore
 		for _, l := range inv.Lines.Data {
 			only = only && firstNonEmpty(l.Parent.SubscriptionItemDetails.SubscriptionItem, l.SubscriptionItem) == item
