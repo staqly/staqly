@@ -20,27 +20,29 @@ const billingSyncEvery = 10 * time.Minute
 // one, else the newest (a cancelled duplicate is newer than the one that was kept: settleDuplicate) that ever ran:
 // an incomplete_expired one changes nothing, so it must not hide an older one's end whose event was lost.
 func (s *Service) syncSubscription(ctx context.Context, customer string) error {
-	var list struct {
-		Data []stripeSubscription `json:"data"`
-	}
 	// Read and applied under the customer's lock: see lockBilling.
 	unlock, err := s.lockBilling(ctx, customer)
 	if err != nil {
 		return err
 	}
 	defer unlock()
-	q := url.Values{"customer": {customer}, "status": {"all"}, "limit": {"10"}, "expand[]": {"data.default_payment_method", "data.latest_invoice"}}
-	if err := s.stripe(ctx, "GET", "/v1/subscriptions?"+q.Encode(), nil, &list); err != nil {
+	// Every subscription the customer ever had (newest first): a live one may be older than ten ended ones.
+	q := url.Values{"customer": {customer}, "status": {"all"}, "expand[]": {"data.default_payment_method", "data.latest_invoice"}}
+	list, err := stripeListAll(ctx, s, "/v1/subscriptions", q, func(s stripeSubscription) string { return s.ID })
+	if err != nil {
 		return err
 	}
-	if len(list.Data) == 0 {
+	if len(list) == 0 {
 		return nil // no subscription yet: a checkout not finished
 	}
-	sub := list.Data[0]
-	if i := slices.IndexFunc(list.Data, func(s stripeSubscription) bool { return liveSubscription(s.Status) }); i >= 0 {
-		sub = list.Data[i]
-	} else if i := slices.IndexFunc(list.Data, func(s stripeSubscription) bool { return s.Status != "incomplete_expired" }); i >= 0 {
-		sub = list.Data[i]
+	sub := list[0]
+	if i := slices.IndexFunc(list, func(s stripeSubscription) bool { return liveSubscription(s.Status) }); i >= 0 {
+		sub = list[i]
+	} else if i := slices.IndexFunc(list, func(s stripeSubscription) bool { return s.Status != "incomplete_expired" }); i >= 0 {
+		sub = list[i]
+	}
+	if err := s.completeItems(ctx, &sub); err != nil { // a list's subscriptions carry their first 10 items only
+		return err
 	}
 	if err := s.tx(ctx, func(q *db.Queries) error { return s.applySubscription(ctx, q, sub, "billing.sync") }); err != nil {
 		return err

@@ -368,22 +368,18 @@ func (c stripeCharge) disputed() bool {
 // chargesSince reads the customer's succeeded charges created from `since` on, by payment intent: one call for a
 // page of invoices (an invoice's charges come after it). Nil when nothing was paid or Stripe fails: the invoices
 // then show as Stripe has them.
-// shortcut: the newest 100 charges only, enough for a page of 24 invoices; page through them if a customer ever has more.
 func (s *Service) chargesSince(ctx context.Context, customer string, since int64) map[string]stripeCharge {
 	if since == 0 {
 		return nil
 	}
-	q := url.Values{"customer": {customer}, "created[gte]": {strconv.FormatInt(since, 10)}, "limit": {"100"},
-		"expand[]": {"data.dispute"}}
-	var list struct {
-		Data []stripeCharge `json:"data"`
-	}
-	if err := s.stripe(ctx, "GET", "/v1/charges?"+q.Encode(), nil, &list); err != nil {
+	q := url.Values{"customer": {customer}, "created[gte]": {strconv.FormatInt(since, 10)}, "expand[]": {"data.dispute"}}
+	charges, err := stripeListAll(ctx, s, "/v1/charges", q, func(c stripeCharge) string { return c.ID })
+	if err != nil {
 		s.logger(ctx).Warn("billing details: charges unread, refunds not shown", "err", err)
 		return nil
 	}
 	out := map[string]stripeCharge{}
-	for _, c := range list.Data {
+	for _, c := range charges {
 		if c.Status == "succeeded" && c.PaymentIntent != "" {
 			out[c.PaymentIntent] = c
 		}
