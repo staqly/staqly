@@ -145,6 +145,7 @@ func TestConcurrentFirstCheckoutsMakeOneCustomer(t *testing.T) {
 	e := newEnv(t)
 	var mu sync.Mutex
 	byKey, sessions, created := map[string]string{}, map[string]bool{}, 0
+	var open []map[string]string
 	stripe := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.ParseForm()
 		mu.Lock()
@@ -159,7 +160,13 @@ func TestConcurrentFirstCheckoutsMakeOneCustomer(t *testing.T) {
 				byKey[k] = id
 			}
 			json.NewEncoder(w).Encode(map[string]string{"id": id})
+		case "GET /v1/checkout/sessions":
+			json.NewEncoder(w).Encode(map[string]any{"data": open})
+		case "POST /v1/checkout/sessions/cs_open/expire":
+			open = nil
+			fmt.Fprint(w, `{}`)
 		case "POST /v1/checkout/sessions":
+			open = append(open, map[string]string{"id": "cs_open", "mode": "subscription"})
 			sessions[r.Form.Get("customer")] = true
 			fmt.Fprint(w, `{"url":"https://checkout.stripe.test/s"}`)
 		default:
@@ -181,6 +188,9 @@ func TestConcurrentFirstCheckoutsMakeOneCustomer(t *testing.T) {
 	}
 	close(start)
 	wg.Wait()
+	if len(open) != 1 {
+		t.Fatalf("concurrent checkout left %d payable sessions", len(open))
+	}
 	if len(sessions) != 1 {
 		t.Fatalf("checkouts billed %d customers: %v", len(sessions), sessions)
 	}

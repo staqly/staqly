@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -70,6 +71,9 @@ func TestSubscriptionItemsPastTheFirstTen(t *testing.T) {
 	if i, ok := s.planItem(sub); !ok || sub.Items.Data[i].ID != "si_11" {
 		t.Errorf("plan item %v %v", i, ok)
 	}
+	if id, ok := addonItem(sub, "white"); ok {
+		t.Fatalf("matched a different add-on: %s", id)
+	}
 	if id, ok := addonItem(sub, "white_label"); !ok || id != "si_10" {
 		t.Errorf("add-on item %q %v", id, ok)
 	}
@@ -118,5 +122,108 @@ func TestStripeListAllPages(t *testing.T) {
 	}
 	if _, err := stripeListAll(context.Background(), s, "/v1/endless", nil, id); err == nil {
 		t.Fatal("an endless list must stop")
+	}
+}
+
+func TestEntitlementLimitsFromLaterPages(t *testing.T) {
+	s, _, _ := adminStripeTest(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/entitlements/features":
+			fakeList(w, r, "f", 101, func(id string) map[string]any {
+				return map[string]any{"id": id, "lookup_key": id, "metadata": map[string]string{"staqly_limit_channels": "+10"}}
+			})
+		case "/v1/entitlements/active_entitlements":
+			if r.URL.Query().Get("customer") != "cus_1" {
+				t.Errorf("lost customer filter: %s", r.URL.RawQuery)
+			}
+			fakeList(w, r, "a", 101, func(id string) map[string]any {
+				return map[string]any{"id": id, "feature": "f" + id[1:]}
+			})
+		case "/v1/subscriptions/sub_1":
+			fmt.Fprint(w, `{"items":{"data":[{"quantity":3,"price":{"lookup_key":"staqly_addon_pack_month","product":"prod_1"}}]}}`)
+		case "/v1/products/prod_1/features":
+			fakeList(w, r, "p", 101, func(id string) map[string]any {
+				return map[string]any{"id": id, "entitlement_feature": map[string]string{"lookup_key": "f" + id[1:]}}
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	ctx := context.Background()
+	ents, err := s.activeEntitlements(ctx, "cus_1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.addonQuantities(ctx, "sub_1", ents); err != nil {
+		t.Fatal(err)
+	}
+	if len(ents) != 101 {
+		t.Fatalf("got %d entitlements", len(ents))
+	}
+	for _, e := range ents {
+		if e.Quantity != 3 || e.Metadata["staqly_limit_channels"] != "+10" {
+			t.Fatalf("incomplete entitlement: %+v", e)
+		}
+	}
+}
+
+func TestBillingDetailsReadPlanOnSecondPage(t *testing.T) {
+	s, p, _ := adminStripeTest(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/subscriptions/sub_1":
+			fmt.Fprint(w, `{"id":"sub_1","status":"active","currency":"chf","items":{"has_more":true,"data":[{"price":{"lookup_key":"staqly_addon_pack_month"}}]}}`)
+		case "/v1/subscription_items":
+			fmt.Fprint(w, `{"data":[{"price":{"lookup_key":"staqly_addon_pack_month"}},{"quantity":4,"current_period_start":100,"current_period_end":200,"price":{"lookup_key":"staqly_pro_year","unit_amount":56400,"recurring":{"interval":"year"}}}]}`)
+		case "/v1/customers/cus_1", "/v1/customers/cus_1/payment_methods", "/v1/invoices":
+			fmt.Fprint(w, `{}`)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	if _, err := s.DB.Exec("UPDATE workspaces SET stripe_customer_id = ?, stripe_subscription_id = ? WHERE id = ?", "cus_1", "sub_1", p.WorkspaceID); err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.GetBillingDetails(context.Background(), p, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := d.Subscription
+	if sub == nil || sub.Amount != 56400 || sub.Quantity != 4 || sub.Interval != "year" || sub.Currency != "chf" || sub.CurrentPeriodEnd == nil || *sub.CurrentPeriodEnd != *unixTime(200) {
+		t.Fatalf("subscription: %+v", sub)
+	}
+}
+
+func TestDeletingWorkspaceClosesCreditAndPlanCheckoutsOnAllPages(t *testing.T) {
+	expired := make(map[string]bool)
+	s, p, _ := adminStripeTest(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/v1/checkout/sessions":
+			if r.URL.Query().Get("customer") != "cus_1" || r.URL.Query().Get("status") != "open" {
+				t.Errorf("checkout filter: %s", r.URL.RawQuery)
+			}
+			fakeList(w, r, "cs", 101, func(id string) map[string]any {
+				mode := "payment"
+				if id == "cs_100" {
+					mode = "subscription"
+				}
+				return map[string]any{"id": id, "mode": mode}
+			})
+		case r.Method == "POST" && strings.HasSuffix(r.URL.Path, "/expire"):
+			expired[r.URL.Path] = true
+			fmt.Fprint(w, `{}`)
+		case r.URL.Path == "/v1/subscriptions":
+			fmt.Fprint(w, `{"data":[]}`)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	if _, err := s.DB.Exec("UPDATE workspaces SET stripe_customer_id = ? WHERE id = ?", "cus_1", p.WorkspaceID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.cancelSubscription(context.Background(), p.WorkspaceID); err != nil {
+		t.Fatal(err)
+	}
+	if len(expired) != 101 {
+		t.Fatalf("expired %d checkouts, want 101", len(expired))
 	}
 }

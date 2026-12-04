@@ -153,7 +153,7 @@ test('a workspace: no plan, trial, paid, add-on, second seat, failed renewal, lo
     await page.goto('/settings/plan')
     await expect(page.getByRole('heading', { name: 'Starter plan' })).toBeVisible()
     await expect(status(page)).toHaveText('Trial · 7 days left')
-    await expect(page.getByTestId('plan-message')).toContainText('Then the card on file is charged')
+    await expect(page.getByTestId('plan-message')).toContainText('Any amount due then is charged to your card')
     // Add-ons come with a paid plan: not in the trial, in the browser or over the API.
     await expect(page.getByTestId('addons').getByRole('button', { name: 'Add' })).toHaveAttribute(
       'aria-disabled',
@@ -406,7 +406,7 @@ test('a workspace: no plan, trial, paid, add-on, second seat, failed renewal, lo
     await page.getByTestId('bundle-200').click()
     await page.getByTestId('buy-x-posts-continue').click()
     await expect(page).toHaveURL(/credits=success/)
-    await expect(page.getByText('Payment received')).toBeVisible()
+    await expect(page.getByText('Checkout complete')).toBeVisible()
     // The count shows the total (included + bought); the bar's text says the split.
     await expect(page.getByTestId('platform-posts-x-bought')).toBeVisible()
     await expect(page.getByRole('progressbar', { name: 'X posts' })).toHaveAttribute(

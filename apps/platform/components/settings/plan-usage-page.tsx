@@ -371,13 +371,16 @@ function useCheckoutReturn() {
 
     if (credits === 'success') {
       // They show once Stripe's webhook adds them: LiveUpdates reloads billing on workspace.credits_added.
-      toast.success('Payment received', { description: 'Your extra X posts show here in a moment.' })
+      toast.info('Checkout complete', { description: 'Your extra X posts appear once payment is confirmed.' })
     }
 
     if (result === 'success' || result === 'switched') {
-      toast.success(result === 'success' ? 'Payment received' : 'Plan changed', {
-        description: 'The new plan shows here in a moment.',
-      })
+      if (result === 'success') {
+        toast.info('Checkout complete', { description: 'Checking your subscription status.' })
+      } else {
+        toast.success('Plan changed')
+      }
+
       // The server reads the subscription from Stripe itself, so the plan shows (and a locked workspace opens)
       // even when Stripe's webhook is late or lost.
       setTimeout(() => {

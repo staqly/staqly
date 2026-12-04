@@ -302,7 +302,7 @@ func TestPublishingAllowanceReleaseKeepsRefundedCreditsRefunded(t *testing.T) {
 				t.Fatalf("setup: one bought credit is reserved: %+v, %v", x, err)
 			}
 			// charge.refunded for the whole purchase, as HandleStripeWebhook applies it.
-			cs := creditSession{ID: "cs_1", Metadata: map[string]string{"staqly_posts": strconv.FormatInt(tc.units, 10)}}
+			cs := creditSession{ID: "cs_1", ClientReferenceID: p.WorkspaceID, Metadata: map[string]string{"staqly_posts": strconv.FormatInt(tc.units, 10)}}
 			if err := s.tx(ctx, func(q *db.Queries) error {
 				return s.revokeCredits(ctx, q, cs, 900, 900, "charge.refunded")
 			}); err != nil {

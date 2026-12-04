@@ -166,17 +166,23 @@ func (q *Queries) ListBillingToReconcile(ctx context.Context, now sql.NullString
 }
 
 const setBillingDisputeStatus = `-- name: SetBillingDisputeStatus :exec
-UPDATE billing_disputes SET status = ?, updated_at = ? WHERE id = ?
+UPDATE billing_disputes SET status = ?, updated_at = ? WHERE workspace_id = ? AND id = ?
 `
 
 type SetBillingDisputeStatusParams struct {
-	Status    string `json:"status"`
-	UpdatedAt string `json:"updated_at"`
-	ID        string `json:"id"`
+	Status      string `json:"status"`
+	UpdatedAt   string `json:"updated_at"`
+	WorkspaceID string `json:"workspace_id"`
+	ID          string `json:"id"`
 }
 
 func (q *Queries) SetBillingDisputeStatus(ctx context.Context, arg SetBillingDisputeStatusParams) error {
-	_, err := q.db.ExecContext(ctx, setBillingDisputeStatus, arg.Status, arg.UpdatedAt, arg.ID)
+	_, err := q.db.ExecContext(ctx, setBillingDisputeStatus,
+		arg.Status,
+		arg.UpdatedAt,
+		arg.WorkspaceID,
+		arg.ID,
+	)
 	return err
 }
 

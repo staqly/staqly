@@ -487,8 +487,9 @@ func (s *Service) useMonthlyQuota(ctx context.Context, q *db.Queries, workspaceI
 	if err != nil {
 		return err
 	}
+	period := s.period()
 	if limit := max(plan.Limits); limit != Unlimited {
-		used, err := q.GetUsage(ctx, db.GetUsageParams{WorkspaceID: workspaceID, Period: s.period(), Metric: metric})
+		used, err := q.GetUsage(ctx, db.GetUsageParams{WorkspaceID: workspaceID, Period: period, Metric: metric})
 		if err != nil && !isNoRows(err) {
 			return err
 		}
@@ -496,7 +497,7 @@ func (s *Service) useMonthlyQuota(ctx context.Context, q *db.Queries, workspaceI
 			return limitErr(plan, metric, limit, used)
 		}
 	}
-	_, err = q.IncrementUsage(ctx, db.IncrementUsageParams{WorkspaceID: workspaceID, Period: s.period(), Metric: metric})
+	_, err = q.IncrementUsage(ctx, db.IncrementUsageParams{WorkspaceID: workspaceID, Period: period, Metric: metric})
 	return err
 }
 

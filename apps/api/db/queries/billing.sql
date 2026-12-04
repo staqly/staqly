@@ -41,7 +41,7 @@ INSERT INTO billing_disputes (id, workspace_id, status, updated_at) VALUES (?, ?
 ON CONFLICT (id) DO NOTHING;
 
 -- name: SetBillingDisputeStatus :exec
-UPDATE billing_disputes SET status = ?, updated_at = ? WHERE id = ?;
+UPDATE billing_disputes SET status = ?, updated_at = ? WHERE workspace_id = ? AND id = ?;
 
 -- name: CountOpenDisputes :one
 SELECT COUNT(*) FROM billing_disputes

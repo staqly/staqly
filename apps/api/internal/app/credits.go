@@ -349,11 +349,14 @@ func (s *Service) creditsExpiry(ctx context.Context, workspaceID string) string 
 	}
 	if w.StripeSubscriptionID.Valid && liveSubscription(w.SubscriptionStatus.String) {
 		var sub stripeSubscription
-		if err := s.stripe(ctx, "GET", "/v1/subscriptions/"+url.PathEscape(w.StripeSubscriptionID.String), nil, &sub); err == nil && sub.periodEnd() > 0 {
-			if month := s.Now().AddDate(0, 1, 0); sub.Status == "trialing" && month.Unix() > sub.periodEnd() {
-				return formatTime(month)
+		if err := s.stripe(ctx, "GET", "/v1/subscriptions/"+url.PathEscape(w.StripeSubscriptionID.String), nil, &sub); err == nil {
+			_, paidUntil, _ := s.planPeriod(sub)
+			if paidUntil > 0 {
+				if month := s.Now().AddDate(0, 1, 0); sub.Status == "trialing" && month.Unix() > paidUntil {
+					return formatTime(month)
+				}
+				return formatTime(time.Unix(paidUntil, 0))
 			}
-			return formatTime(time.Unix(sub.periodEnd(), 0))
 		}
 	}
 	if w.PlanExpiresAt.Valid && w.PlanExpiresAt.String > s.now() {
@@ -460,7 +463,7 @@ func (s *Service) revokeCredits(ctx context.Context, q *db.Queries, cs creditSes
 		return nil
 	}
 	keep := posts - posts*min(taken, amount)/amount
-	n, err := q.LowerCreditGrant(ctx, "stripe:"+cs.ID, keep)
+	n, err := q.LowerCreditGrant(ctx, creditWorkspace(cs), "stripe:"+cs.ID, keep)
 	if err == nil && n > 0 {
 		s.logger(ctx).Info("stripe: credits taken back", "session", cs.ID, "event", eventType, "posts", posts, "kept", keep,
 			"refunded_cents", taken, "charge_cents", amount)
