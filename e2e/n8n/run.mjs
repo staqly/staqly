@@ -15,12 +15,12 @@ import crypto from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 
-const API = 'http://localhost:3333'
+const API = process.env.STAQLY_API_URL || 'http://localhost:3333'
 const API_FROM_N8N = 'http://api:3333'
 const N8N_PORT = process.env.N8N_PORT ?? '25678'
 const N8N = `http://localhost:${N8N_PORT}`
 const HOOK_FROM_STAQLY = 'http://n8n:5678/webhook/'
-const PROJECT = 'staqly-n8n-e2e'
+const PROJECT = process.env.N8N_E2E_PROJECT || 'staqly-n8n-e2e'
 const ROOT = new URL('../../', import.meta.url).pathname
 const COMPOSE = ['compose', '-p', PROJECT, '-f', `${ROOT}integrations/n8n/compose.yml`]
 const RUN = 'n8nE2E' + Date.now().toString(36).slice(-5)
@@ -53,14 +53,6 @@ async function request(base, method, path, body, headers = {}) {
 
   return { status: r.status, headers: r.headers, body: j ?? t }
 }
-
-// Local mode's access token: every request needs it (STAQLY_API_KEY, else from the dev stack's container).
-const TOKEN =
-  process.env.STAQLY_API_KEY ||
-  execFileSync('docker', ['exec', process.env.STAQLY_CONTAINER ?? 'staqly', 'server', 'token'], {
-    encoding: 'utf8',
-  }).trim()
-const AUTH = { Authorization: `Bearer ${TOKEN}` }
 
 const api = (method, path, body, headers) => request(API, method, path, body, { ...AUTH, ...headers })
 const get = async (p) => (await api('GET', p)).body
@@ -1318,6 +1310,21 @@ async function cleanup() {
 
 // --- main
 const selected = ONLY.length ? S.filter((s) => ONLY.includes(s.name)) : S
+
+for (const name of ONLY) {
+  if (!selected.some((s) => s.name === name)) {
+    throw new Error(`Unknown n8n scenario: ${name}`)
+  }
+}
+
+// Local mode's access token: every request needs it (STAQLY_API_KEY, else from the dev stack's container).
+const TOKEN =
+  process.env.STAQLY_API_KEY ||
+  execFileSync('docker', ['exec', process.env.STAQLY_CONTAINER ?? 'staqly', 'server', 'token'], {
+    encoding: 'utf8',
+  }).trim()
+const AUTH = { Authorization: `Bearer ${TOKEN}` }
+
 let failedCount = 0
 let version = ''
 

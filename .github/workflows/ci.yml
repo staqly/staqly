@@ -371,8 +371,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: .github/scripts }
+      - name: Verify the selected jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          DRAFT: ${{ github.event.pull_request.draft && 'true' || 'false' }}
+        run: python3 .github/scripts/ci_result.py
 
   # A failed nightly opens an issue (or comments on the open one), so it doesn't go unnoticed.
   alert:

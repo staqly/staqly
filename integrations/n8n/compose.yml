@@ -31,7 +31,7 @@ services:
 
 networks:
   staqly:
-    name: staqly_default                    # created by the staqly compose project
+    name: ${STAQLY_NETWORK:-staqly_default} # created by the staqly compose project
     external: true
 
 volumes:

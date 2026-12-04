@@ -21,5 +21,11 @@ export const CHANNELS: [string, string][] = [
   ['wordpress', 'WordPress'],
   ['medium', 'Medium'],
   ['devto', 'Dev.to'],
+  ['dribbble', 'Dribbble'],
+  ['slack', 'Slack'],
+  ['hashnode', 'Hashnode'],
+  ['listmonk', 'listmonk'],
+  ['moltbook', 'Moltbook'],
+  ['whop', 'Whop'],
   ['custom', 'Your own automation'],
 ]

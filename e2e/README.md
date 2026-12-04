@@ -260,6 +260,10 @@ nodes, carries the dev stack's access token (`STAQLY_API_KEY`, else
 | `concurrency` | 8 parallel executions → 8 posts published, 5 parallel with one key → 1 post, each post published exactly once |
 | `mcp-continues` | MCP `create_post` + `publish_post` → n8n publishes; n8n writes, MCP publishes, `list_requested_work` and `report_publish_result` finish it |
 
+To run against a separate local install, set `STAQLY_API_URL` to its loopback API, `STAQLY_CONTAINER`
+to its container, `STAQLY_NETWORK` to its Docker network (with the `api` alias), `N8N_PORT` to a free port
+and `N8N_E2E_PROJECT` to a fresh name for the n8n suite. The suite removes that project's volumes.
+
 ```bash
 make dev                                      # once
 pnpm --filter @staqly/e2e test:n8n            # all scenarios (about 1 min + n8n start)
