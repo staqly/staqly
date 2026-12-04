@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 
 import { useLivePlans } from '@/lib/live-plans'
-import { TRIAL_DAYS, ctaLabel, money, perMonth, type Interval } from '@/lib/plans'
+import { ADDONS, TRIAL_DAYS, X_BUNDLES, ctaLabel, money, perMonth, type Interval } from '@/lib/plans'
 import { DOCS, SELF_HOST, arrowLink, btnPrimary, btnSecondary, signupFor } from '@/lib/site'
 
 /** Monthly / Yearly switch above the plan cards. */
@@ -115,5 +115,34 @@ export function PricingCards() {
         </Link>
       </div>
     </>
+  )
+}
+
+/** Add-ons and one-time X credits, in the visitor's currency like the plans. */
+export function AddonCards() {
+  const { currency } = useLivePlans()
+
+  return (
+    <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {ADDONS.map((a) => (
+        <li key={a.id} className="rounded-2xl border border-border bg-card p-5">
+          <h3 className="font-semibold">{a.name}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{a.adds}</p>
+          <p className="mt-4 text-sm tabular-nums">
+            <span className="text-lg font-semibold">{money(a.month, currency)}</span> a month
+            <span className="text-muted-foreground"> · {money(a.year, currency)} a year</span>
+          </p>
+        </li>
+      ))}
+      <li className="rounded-2xl border border-border bg-card p-5">
+        <h3 className="font-semibold">Extra X credits</h3>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          Bought once, used after your plan&apos;s X credits, until the end of the billing period.
+        </p>
+        <p className="mt-4 text-sm tabular-nums">
+          {X_BUNDLES.map((b) => `${b.posts.toLocaleString('en-US')} for ${money(b.price, currency)}`).join(' · ')}
+        </p>
+      </li>
+    </ul>
   )
 }

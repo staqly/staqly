@@ -82,23 +82,31 @@ const STATIC = { plans: PLANS, compare: COMPARE, currency: DEFAULT_CURRENCY }
  * the EU, USD elsewhere): the same rule, and the same answer, as the plan picker in the app. A failed request
  * (offline, the API down) keeps the static ones.
  */
+let live: Promise<ApiPlan[]> | undefined
+
 export function useLivePlans() {
   const [data, setData] = useState(STATIC)
 
   useEffect(() => {
-    const ctl = new AbortController()
+    let on = true
 
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
-
-    fetch(`${env.appUrl}/api/v1/plans?timezone=${encodeURIComponent(timezone)}`, {
-      signal: ctl.signal,
-      credentials: 'omit',
-    })
+    // One request per page, however many components read the plans; a failure lets the next mount try again.
+    live ??= fetch(
+      `${env.appUrl}/api/v1/plans?timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || '')}`,
+      { credentials: 'omit' },
+    )
       .then((r) => (r.ok ? (r.json() as Promise<{ data: ApiPlan[] }>) : Promise.reject(new Error(String(r.status)))))
-      .then((r) => setData(withLive(r.data)))
-      .catch(() => {})
+      .then((r) => r.data)
+      .catch((err: unknown) => {
+        live = undefined
 
-    return () => ctl.abort()
+        throw err
+      })
+    live.then((plans) => on && setData(withLive(plans))).catch(() => {})
+
+    return () => {
+      on = false
+    }
   }, [])
 
   return data

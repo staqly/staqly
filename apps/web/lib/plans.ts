@@ -119,6 +119,16 @@ export const X_BUNDLES: { posts: number; price: number }[] = [
 ]
 
 /**
+ * Add-ons per workspace, on any paid plan, in the plan's interval (the Stripe catalog, staqly_addon_<id>_<interval>,
+ * must match).
+ */
+export const ADDONS: { id: string; name: string; adds: string; month: number; year: number }[] = [
+  { id: 'channels_pack', name: 'Channels pack', adds: '10 more channels', month: 9, year: 84 },
+  { id: 'x_posts_pack', name: 'X posts pack', adds: '500 more X credits every month', month: 19, year: 180 },
+  { id: 'ai_pack', name: 'AI pack', adds: '$10 more shared AI allowance every month', month: 25, year: 240 },
+]
+
+/**
  * Prices are the same number in every currency; the currency follows the country: CHF in Switzerland and
  * Liechtenstein, EUR in the EU, USD everywhere else. The static page shows USD; the live plans (GET /v1/plans with
  * the visitor's time zone, live-plans.ts) bring the visitor's currency.
