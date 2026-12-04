@@ -27,10 +27,10 @@ export default function Page() {
             Free tools
           </Link>
         }
-        title="Check your posting schedule before it runs."
+        title="Is your posting plan too much? Too little? Check."
       >
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-          See where posts pile up, when your audience sleeps and what a clock change does.
+          Spot where posts pile up, when your audience sleeps and what a clock change does, before the schedule runs.
         </p>
       </PageHero>
       <section className={`${wrap} py-10 sm:py-14`}>

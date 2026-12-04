@@ -27,11 +27,11 @@ export default function Page() {
             Free tools
           </Link>
         }
-        title="Bold and italic where there is no button for it."
+        title="Make your post stand out. Bold, italic, lists."
       >
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-          Select words, pick a style, copy the post. Works on LinkedIn, X, Instagram, Threads and anywhere else that
-          only takes plain text.
+          Select words, pick a style, copy the post. See where the feed folds it behind “see more”. Works on LinkedIn,
+          X, Instagram, Threads and anywhere else that only takes plain text.
         </p>
       </PageHero>
       <section className={`${wrap} py-10 sm:py-14`}>

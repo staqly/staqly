@@ -27,7 +27,7 @@ export default function Page() {
             Free tools
           </Link>
         }
-        title="One picture, a whole profile."
+        title="One picture. A whole profile that fits together."
       >
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
           Cut a picture into rows of three posts that join up on your Instagram profile. Pick the shape, move the crop,

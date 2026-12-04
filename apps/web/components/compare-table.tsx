@@ -122,9 +122,11 @@ export function CompareTable() {
               scope="col"
               className="sticky top-16 z-10 rounded-tl-2xl border-b border-border bg-card px-5 py-5 text-left align-top"
             >
-              <span className="block text-lg font-semibold tracking-tight text-foreground">Compare plans</span>
+              <span className="block text-lg font-semibold tracking-tight text-foreground">
+                Every plan, side by side
+              </span>
               <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                Limits are shared per workspace. Prices per user, {taxNote(currency)}.
+                Room is shared by the whole workspace. Prices per user, {taxNote(currency)}.
               </span>
               <div className="mt-4">
                 <IntervalToggle value={interval} onChange={setInterval} />

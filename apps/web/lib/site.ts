@@ -29,6 +29,6 @@ export const wrap = 'mx-auto w-full max-w-6xl px-5 sm:px-8'
 export const wrapWide = 'mx-auto w-full max-w-7xl px-5 sm:px-8'
 
 export const SITE_URL = env.siteUrl
-export const TAGLINE = 'The social media scheduler for people and their AI agents'
+export const TAGLINE = 'The AI social media manager that writes, schedules and publishes for you'
 export const DESCRIPTION =
-  'The social media scheduler for people and their AI agents: write and schedule posts once, publish to Instagram, LinkedIn, X, TikTok and more. Open source.'
+  'Your AI social media manager: Staqly writes, designs and schedules your posts, then publishes them to Instagram, LinkedIn, X, TikTok and more.'

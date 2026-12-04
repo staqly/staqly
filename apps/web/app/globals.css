@@ -168,6 +168,86 @@ body {
   mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
 }
 
+/* The hero's changing platform name (components/rotator.tsx): one line tall, the stack slides up a word at a time
+   and holds; the last word repeats the first so the loop is seamless. Written for six words. */
+.sq-rotator-window {
+  display: inline-block;
+  height: 1.3em;
+  line-height: 1.3em;
+  overflow: hidden;
+  vertical-align: -0.3em;
+}
+.sq-rotator-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sq-rotator-stack {
+    animation: sq-rotate 12s cubic-bezier(0.7, 0, 0.3, 1) infinite;
+  }
+}
+@keyframes sq-rotate {
+  0%,
+  13% {
+    transform: translateY(0);
+  }
+  16.7%,
+  30% {
+    transform: translateY(-1.3em);
+  }
+  33.3%,
+  46% {
+    transform: translateY(-2.6em);
+  }
+  50%,
+  63% {
+    transform: translateY(-3.9em);
+  }
+  66.7%,
+  80% {
+    transform: translateY(-5.2em);
+  }
+  83.3%,
+  96.7% {
+    transform: translateY(-6.5em);
+  }
+  100% {
+    transform: translateY(-7.8em);
+  }
+}
+
+/* Numbers that count up as they scroll into view (scroll-driven, no JS); without it they show the final value. */
+@property --sq-count {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+.sq-count {
+  --sq-count: var(--to);
+  counter-reset: sq-count var(--sq-count);
+}
+.sq-count::after {
+  content: counter(sq-count);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .sq-count {
+      animation: sq-count linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+  }
+}
+@keyframes sq-count {
+  from {
+    --sq-count: 0;
+  }
+  to {
+    --sq-count: var(--to);
+  }
+}
+
 /* A soft brand light behind product pictures. */
 .sq-halo {
   background: radial-gradient(

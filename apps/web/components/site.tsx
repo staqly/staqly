@@ -43,12 +43,12 @@ export function SectionHead({
 }
 
 const navLinks: [string, string][] = [
+  ['AI assistant', '/#ai'],
   ['How it works', '/#how'],
-  ['Channels', '/#channels'],
   ['Use cases', '/use-cases'],
-  ['AI agents', '/agents'],
-  ['Free tools', '/tools'],
   ['Pricing', '/pricing'],
+  ['Free tools', '/tools'],
+  ['Developers', '/agents'],
   ['Docs', DOCS],
 ]
 
@@ -113,7 +113,7 @@ export function CtaButtons({ secondary, center }: { secondary?: ReactNode; cente
 
 /** Closing call to action at the bottom of every page (rendered by the root layout). */
 export function ClosingCta() {
-  const steps = ['Create a workspace', 'Connect your channels', 'Schedule the first week']
+  const steps = ['Connect your channels', 'Ask for a week of posts', 'Tap Allow']
 
   return (
     <section className="relative isolate overflow-hidden border-t border-border">
@@ -124,7 +124,7 @@ export function ClosingCta() {
       />
       <div className={`${wrap} flex flex-col items-center py-20 text-center sm:py-28`}>
         <h2 className="max-w-3xl text-4xl leading-[1.04] font-semibold tracking-[-0.045em] text-balance sm:text-6xl">
-          Plan the week once. <span className="sq-gradient-text">Post every day.</span>
+          Your next month of posts is <span className="sq-gradient-text">one conversation away.</span>
         </h2>
         <ol className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
           {steps.map((s, i) => (
@@ -143,9 +143,9 @@ export function ClosingCta() {
           >
             Start free trial <ArrowRight className="size-4" />
           </a>
-          <a href={SELF_HOST} className={`${btnSecondary} h-12 px-6 text-base`}>
-            Self-host instead
-          </a>
+          <Link href="/pricing" className={`${btnSecondary} h-12 px-6 text-base`}>
+            See pricing
+          </Link>
         </div>
         <TrialNote className="mt-5" />
       </div>
