@@ -1,5 +1,6 @@
 # Build context of the staqly image (Dockerfile at the repo root).
 .git
+.worktrees
 **/node_modules
 **/.next
 **/out

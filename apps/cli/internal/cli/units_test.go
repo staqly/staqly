@@ -162,7 +162,12 @@ func TestConfigWarningsAndProfileResolution(t *testing.T) {
 	// Insecure permissions trigger a warning but the command still runs.
 	if runtime.GOOS != "windows" {
 		p := filepath.Join(t.TempDir(), "config.json")
-		os.WriteFile(p, []byte(`{"profiles":{"default":{"url":"`+f.srv.URL+`","key":"stk_secretkey1"}}}`), 0o644)
+		if err := os.WriteFile(p, []byte(`{"profiles":{"default":{"url":"`+f.srv.URL+`","key":"stk_secretkey1"}}}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(p, 0o644); err != nil {
+			t.Fatal(err)
+		}
 		r := f.runWith(runOpts{cfgPath: p, env: map[string]string{"STAQLY_API_URL": ""}}, "posts", "list").mustCode(t, 0)
 		mustContain(t, r.err, "readable by other users", "chmod 600")
 	}
