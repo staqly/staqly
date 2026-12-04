@@ -412,6 +412,9 @@ body [data-sonner-toaster][data-y-position='bottom'] {
    (Dark is 9.5:1 as it comes.) */
 body [data-sonner-toaster][data-sonner-theme='light'] {
   --error-text: var(--color-red-700);
+  /* Sonner's pale borders disappear on the light page: the same hues, stronger. */
+  --error-border: color-mix(in oklch, var(--color-red-500) 45%, transparent);
+  --warning-border: color-mix(in oklch, var(--color-amber-500) 55%, transparent);
 }
 
 /* Toasts with buttons grow to the left (the toaster sits bottom right), so their title isn't squeezed into three
