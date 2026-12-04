@@ -55,7 +55,7 @@ const navLinks: [string, string][] = [
 export function Nav() {
   return (
     // Zero height: the floating bar overlays the page, so each hero adds the bar's room to its top padding (pt-[…]).
-    <header className="sticky top-0 z-20 h-0 px-3 pt-3 sm:px-4">
+    <header className="sticky top-3 z-20 h-0 px-3 sm:px-4">
       <div className="relative mx-auto flex h-14 max-w-6xl items-center gap-3 rounded-2xl border border-border/70 bg-background/75 pr-2 pl-4 shadow-[0_10px_30px_-18px_rgb(30_20_60/0.35)] backdrop-blur-md lg:gap-8">
         <Link href="/" aria-label="Staqly home" className="flex min-h-10 items-center">
           <Logo wordmarkClassName="text-[18px]" />

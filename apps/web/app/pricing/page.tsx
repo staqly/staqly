@@ -2,7 +2,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-import { PricingCards } from '@/components/pricing'
+import { AddonCards, PricingCards } from '@/components/pricing'
 import { PageHero, SectionHead } from '@/components/site'
 import { TerminalCard } from '@/components/terminal'
 import { FAQ, TRIAL_DAYS } from '@/lib/plans'
@@ -39,7 +39,7 @@ const worries: [string, string][] = [
   ],
   [
     'Hit your limit? No surprise bill',
-    'We never bill overages automatically. When the AI allowance runs out, new AI requests pause until the monthly reset or an upgrade; manual editing keeps working.',
+    'We never bill overages automatically. When the AI allowance runs out, new AI requests pause until the monthly reset, an AI pack or an upgrade; manual editing keeps working.',
   ],
   [
     'Your work stays yours',
@@ -76,6 +76,13 @@ export default function PricingPage() {
             change. Choose your plan for what you can use today.
           </p>
         </aside>
+      </section>
+
+      <section aria-labelledby="addons" className={`${wrap} pb-14 sm:pb-20`}>
+        <SectionHead eyebrow="Add-ons" title={<span id="addons">Need more of one thing? Add it.</span>}>
+          Per workspace, on any paid plan, billed with it monthly or yearly. Remove one whenever you like.
+        </SectionHead>
+        <AddonCards />
       </section>
 
       <section aria-labelledby="worries" className={`${wrap} pb-6 sm:pb-10`}>
