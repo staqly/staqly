@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
-import { describeSchedule, SchedulesSection } from '@/components/collections/schedules-section'
+import { describeSchedule, scheduleRunFailed, SchedulesSection } from '@/components/collections/schedules-section'
 import { usePostsInfinite } from '@/lib/queries'
 
 import { channel, collection, post, schedule } from './fixtures'
@@ -64,6 +64,29 @@ describe('collection schedules', () => {
     await user.click(within(rows[1]!).getByRole('button', { name: 'Actions for Agent fill' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Run now' }))
     await waitFor(() => expect(api.find('POST', '/v1/schedules/sch_2/run')).toHaveLength(1))
+  })
+
+  it('says a run that failed did not run, with the reason', async () => {
+    expect(scheduleRunFailed('endpoint failed: timeout')).toBe(true)
+    expect(scheduleRunFailed('skipped pst_1: it has no channels and the schedule names none')).toBe(true)
+    expect(scheduleRunFailed("skipped: the workspace's plan has ended")).toBe(true)
+    expect(scheduleRunFailed('could not publish pst_1: gone')).toBe(true)
+    expect(scheduleRunFailed('failed: boom')).toBe(true)
+    expect(scheduleRunFailed('published 1')).toBe(false)
+    expect(scheduleRunFailed('nothing to publish')).toBe(false)
+    mockApi({
+      'GET /v1/schedules': { data: [schedule({ name: 'Feed' })] },
+      'GET /v1/channels': { data: [channel()] },
+      'POST /v1/schedules/sch_1/run': schedule({ name: 'Feed', last_result: 'endpoint failed: timeout' }),
+    })
+    const user = userEvent.setup()
+
+    renderWithProviders(<SchedulesSection collection={collection()} />, { mode: 'local' })
+    await user.click(await screen.findByRole('button', { name: 'Actions for Feed' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Run now' }))
+    expect(await screen.findByText("“Feed” didn't run")).toBeInTheDocument()
+    expect(screen.getByText('endpoint failed: timeout')).toBeInTheDocument()
+    expect(screen.queryByText('“Feed” ran')).not.toBeInTheDocument()
   })
 
   it('running a schedule reloads post lists from their first page, not every loaded page', async () => {

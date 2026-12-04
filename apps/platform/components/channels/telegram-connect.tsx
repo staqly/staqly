@@ -53,11 +53,14 @@ export function TelegramConnect({
     if (status.data?.status === 'connected' && handled.current !== status.data.code) {
       handled.current = status.data.code
       void qc.invalidateQueries({ queryKey: qk.channels })
-      void api.channels().then((r) => {
-        const c = r.data?.find((ch) => ch.id === status.data!.channel_id)
+      const channelId = status.data.channel_id
 
-        namedToast(c?.name ?? 'Telegram', 'is connected', c?.handle || undefined)
-      })
+      // The connect itself succeeded: a list that can't load only costs the channel's name.
+      void api
+        .channels()
+        .then((r) => r.data?.find((ch) => ch.id === channelId))
+        .catch(() => undefined)
+        .then((c) => namedToast(c?.name ?? 'Telegram', 'is connected', c?.handle || undefined))
       onDone()
     }
   }, [status.data, qc, onDone])

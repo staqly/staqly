@@ -25,6 +25,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useLazyDialog } from '@/hooks/use-lazy-dialog'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { api, type Delivery, type Webhook } from '@/lib/api'
+import { RETRY_WORDS, TEST_WORDS, watchDelivery } from '@/lib/delivery-watch'
 import { formatDateTime, pluralize, timeAgo } from '@/lib/format'
 import { toastApiError } from '@/lib/notify'
 import { qk, useCollections, useWebhooks } from '@/lib/queries'
@@ -162,8 +163,8 @@ function DeliveriesTable({ webhookId }: { webhookId: string }) {
   })
   const retry = useMutation({
     mutationFn: (id: string) => api.retryDelivery(id),
-    onSuccess: () => {
-      toast.success('Delivery re-queued')
+    onSuccess: (d) => {
+      watchDelivery(d, RETRY_WORDS, () => void qc.invalidateQueries({ queryKey: qk.deliveries(webhookId) }))
       void qc.invalidateQueries({ queryKey: qk.deliveries(webhookId) })
     },
     onError: (e) => toastApiError(e),
@@ -380,8 +381,8 @@ function WebhookCard({
   })
   const test = useMutation({
     mutationFn: () => api.testWebhook(w.id),
-    onSuccess: () => {
-      toast.success('Test event queued')
+    onSuccess: (d) => {
+      watchDelivery(d, TEST_WORDS, () => void qc.invalidateQueries({ queryKey: qk.deliveries(w.id) }))
       onSelect()
       void qc.invalidateQueries({ queryKey: qk.deliveries(w.id) })
     },

@@ -80,11 +80,15 @@ test.describe('the post', () => {
 
     await expect(target).toContainText('Instagram API: 503 Service Unavailable')
     await target.getByRole('button', { name: 'Retry' }).click()
-    await expect(page.getByText(/is being retried/)).toBeVisible()
+    // One toast follows the retry: progress first, then how it went (never a success before the result).
+    const toast = page.locator('[data-sonner-toast]')
+
+    await expect(toast.getByText(/^Publishing/)).toBeVisible()
     await expect(target).toContainText('Publishing')
     await api.waitRequested(post.id)
     await api.result(post.id, col.channel.id, { status: 'published', url: 'https://example.com/retried' })
     await expect(target).toContainText('Published', { timeout: 20_000 })
+    await expect(toast.getByText('Published', { exact: true })).toBeVisible()
     await expect(target.getByRole('link')).toHaveAttribute('href', 'https://example.com/retried')
     // The post settles with its only channel: the header says Published.
     await expect(s.getByText('Published', { exact: true }).first()).toBeVisible()

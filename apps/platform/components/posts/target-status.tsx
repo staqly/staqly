@@ -8,8 +8,9 @@ import { Badge, TargetStatusBadge } from '@/components/common/status-badge'
 import { Button } from '@/components/ui/button'
 import { api, type Post, type PostTarget } from '@/lib/api'
 import { formatDateTime, timeAgo } from '@/lib/format'
-import { namedToast, toastApiError } from '@/lib/notify'
+import { toastApiError } from '@/lib/notify'
 import { splitDeliveryError } from '@/lib/posts'
+import { retryToast } from '@/lib/publish-undo'
 import { invalidateAfterPostChange, syncPostInCache } from '@/lib/queries'
 import { safeHttpUrl } from '@/lib/safe'
 import { DELETED_META, status, UNPUBLISHED_META } from '@/lib/status'
@@ -54,7 +55,7 @@ export function RetryTarget({ post, target, className }: { post: Post; target: P
     onSuccess: (p) => {
       syncPostInCache(qc, p)
       invalidateAfterPostChange(qc, p.id)
-      namedToast(target.channel_name, 'is being retried')
+      retryToast(p, 1)
     },
     onError: (e) => toastApiError(e),
   })
@@ -80,22 +81,35 @@ export function RetryFailedTargets({ post, targets }: { post: Post; targets: Pos
     mutationFn: async () => {
       let last: Post | undefined
 
-      for (const t of targets) {
-        last = await api.retryTarget(post.id, t.channel_id)
+      for (const [queued, t] of targets.entries()) {
+        try {
+          last = await api.retryTarget(post.id, t.channel_id)
+        } catch (error) {
+          if (!last) {
+            throw error
+          }
+
+          // The ones queued before the error still go out: follow them, and say what wasn't retried.
+          return { last, queued, error }
+        }
       }
 
-      return last
+      return { last, queued: targets.length, error: undefined }
     },
-    onSuccess: (p) => {
-      if (p) {
-        syncPostInCache(qc, p)
-        invalidateAfterPostChange(qc, p.id)
+    onSuccess: ({ last, queued, error }) => {
+      if (last) {
+        syncPostInCache(qc, last)
+        invalidateAfterPostChange(qc, last.id)
+        retryToast(last, queued)
       }
 
-      namedToast(post.title, `is being retried on ${targets.length} channels`)
+      if (error) {
+        const left = targets.length - queued
+
+        toastApiError(error, `Couldn't retry ${left} ${left === 1 ? 'channel' : 'channels'}`)
+      }
     },
     onError: (e) => {
-      // Some may have gone out again before the error: show what the server has now.
       invalidateAfterPostChange(qc, post.id)
       toastApiError(e)
     },

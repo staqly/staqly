@@ -74,7 +74,7 @@ test.describe('webhooks', () => {
 
     // Send test → a delivery appears
     await c.getByRole('button', { name: 'Send test' }).click()
-    await expect(page.getByText('Test event queued')).toBeVisible()
+    await expect(page.locator('[data-sonner-toast]').getByText('Test event delivered')).toBeVisible({ timeout: 15_000 })
     await c.getByRole('button', { name: url }).click()
     await expect(page.getByTestId('deliveries-table').getByText('Succeeded').first()).toBeVisible({ timeout: 15_000 })
 
@@ -123,6 +123,7 @@ test.describe('webhooks', () => {
     const retry = table.getByRole('button', { name: /^Retry delivery/ }).first()
 
     await retry.click()
-    await expect(page.getByText('Delivery re-queued')).toBeVisible()
+    // A spinner until the next attempt settles (here it is due a minute later), never a success before it.
+    await expect(page.locator('[data-sonner-toast]').getByText('Sending delivery again…')).toBeVisible()
   })
 })

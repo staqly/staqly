@@ -27,6 +27,21 @@ export function undoDelayMs() {
 /** How long the toast follows the publishing; afterwards it says it goes on and closes (the post shows how it went). */
 const FOLLOW_MS = 3 * 60_000
 
+const spinner = <Loader2Icon aria-hidden className="size-4 animate-spin" />
+
+/** After `ms`, a toast still waiting for its outcome says it goes on and closes. */
+function stillAfter(postId: string, text: string, description: string, ms: number) {
+  setTimeout(() => {
+    if (isAwaited(postId)) {
+      toast.info(text, {
+        id: publishToastId(postId),
+        description: `${description}: open it to follow it.`,
+        duration: 6000,
+      })
+    }
+  }, ms)
+}
+
 /** "Publishing in 7 s", counting down while the toast is up. */
 function Countdown({ until }: { until: number }) {
   const now = useNow(true, 250)
@@ -91,13 +106,48 @@ export function undoToast(saved: Post, onUndone: (draft: Post) => void) {
         id,
         description,
         action: undefined,
-        icon: <Loader2Icon aria-hidden className="size-4 animate-spin" />,
+        icon: spinner,
       })
     }
   }, delay)
-  setTimeout(() => {
-    if (isAwaited(saved.id)) {
-      toast.info('Still publishing', { id, description: `${description}: open it to follow it.`, duration: 6000 })
-    }
-  }, delay + FOLLOW_MS)
+  stillAfter(saved.id, 'Still publishing', description, delay + FOLLOW_MS)
+}
+
+/**
+ * The toast after Retry of failed channels: a spinner and the progress while they go out again, then the same toast
+ * turns into Published or Couldn't publish (LiveUpdates), like Publish now without its Undo.
+ */
+export function retryToast(post: Post, channels: number) {
+  const description = postTitle(post, 60)
+
+  awaitOutcome(post.id, description, false, channels)
+  toast.info(<Progress postId={post.id} />, {
+    id: publishToastId(post.id),
+    description,
+    duration: Infinity,
+    icon: spinner,
+  })
+  stillAfter(post.id, 'Still publishing', description, FOLLOW_MS)
+}
+
+/**
+ * The toast after Unpublish: a spinner while the channels are taken down, then the same toast turns into Unpublished
+ * or Couldn't unpublish everywhere (LiveUpdates). Never a success first and an error a moment later.
+ */
+export function unpublishToast(post: Post) {
+  const id = publishToastId(post.id)
+  const description = postTitle(post, 60)
+  const removing = (post.targets ?? []).filter((t) => t.removal === 'removing').length
+  const manual = (post.targets ?? []).filter((t) => t.removal === 'manual').length
+
+  if (removing === 0) {
+    // Nothing for a job to take down (every picked platform is remove-by-hand): the post's channels say what to do.
+    toast.info('Remove it by hand', { id, description: `${description}: open it for the links.`, duration: 6000 })
+
+    return
+  }
+
+  awaitOutcome(post.id, description, true, removing, manual)
+  toast.info('Unpublishing…', { id, description, duration: Infinity, icon: spinner })
+  stillAfter(post.id, 'Still unpublishing', description, FOLLOW_MS)
 }

@@ -1813,6 +1813,13 @@ function ComposerBody({
 
           invalidateAfterPostChange(qc, saved.id, { usage: !post })
 
+          // The error toast (or field errors) follows from onError; without this the new post seems lost.
+          if (!post) {
+            toast.info('Saved as a draft', {
+              description: `${postTitle(saved, 60)}: it didn't go out. Fix what's wrong and publish it again.`,
+            })
+          }
+
           throw e
         })
       }

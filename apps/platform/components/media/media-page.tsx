@@ -41,7 +41,6 @@ import {
   patchMedia,
   refreshMediaCounts,
   removeMedia,
-  restoreInCache,
   shareMediaPages,
   useLiveMedia,
 } from '@/components/media/media-cache'
@@ -57,7 +56,7 @@ import {
   ROOT,
 } from '@/components/media/media-folders'
 import { MediaGrid } from '@/components/media/media-grid'
-import { deletedToast } from '@/components/media/media-trash'
+import { deletedToast, restoreFiles } from '@/components/media/media-trash'
 import { MEDIA_ACCEPT, useMediaUpload, type UploadItem } from '@/components/media/use-media-upload'
 import { Button } from '@/components/ui/button'
 import {
@@ -75,6 +74,7 @@ import { useAiStatus } from '@/lib/ai-status'
 import {
   api,
   ApiError,
+  errorMessage,
   type Media,
   mediaUrl,
   type MediaBulk,
@@ -231,6 +231,23 @@ function folderChain(folders: { id: string; name: string; parent_id: string }[],
   }
 
   return chain
+}
+
+/** Deletes for good, 200 at a time. A failed batch stops the rest, but the ones before it are gone: they are returned. */
+async function deleteForGood(ids: string[]) {
+  const deleted: string[] = []
+
+  try {
+    for (let i = 0; i < ids.length; i += 200) {
+      const res = await api.deleteMediaMany(ids.slice(i, i + 200), { permanent: true })
+
+      deleted.push(...res.deleted)
+    }
+  } catch (failure) {
+    return { deleted, failure }
+  }
+
+  return { deleted, failure: undefined }
 }
 
 export function MediaPage() {
@@ -438,14 +455,10 @@ export function MediaPage() {
     },
     onError: (e) => toastApiError(e),
   })
-  const { mutate: restoreFiles, isPending: restoring } = useMutation({
-    mutationFn: (ids: string[]) => Promise.all(ids.map((id) => api.restoreMedia(id))),
-    onSuccess: (res) => {
-      setSelected(new Set())
-      restoreInCache(qc, res)
-      toast.success(`Restored ${files(res.length)}`)
-    },
-    onError: (e) => toastApiError(e),
+  const { mutate: restoreSelected, isPending: restoring } = useMutation({
+    mutationFn: (ids: string[]) => restoreFiles(qc, ids, { title: `Restored ${files(ids.length)}` }),
+    // The ones that failed stay selected, for another try.
+    onSuccess: (failed) => setSelected(new Set(failed)),
   })
   const { mutate: purgeFiles, isPending: purging } = useMutation({
     // Empty Deleted: every page of it, 200 at a time.
@@ -462,21 +475,26 @@ export function MediaPage() {
         }
       }
 
-      const deleted: string[] = []
-
-      for (let i = 0; i < all.length; i += 200) {
-        deleted.push(...(await api.deleteMediaMany(all.slice(i, i + 200), { permanent: true })).deleted)
-      }
-
-      return deleted
+      return deleteForGood(all)
     },
-    onSuccess: (deleted) => {
+    onSuccess: ({ deleted, failure }) => {
       setSelected(new Set())
       removeMedia(qc, deleted)
       // Their twins may not be duplicates any more.
       invalidateLists(qc, (list) => !!list.duplicates)
       refreshMediaCounts(qc)
-      toast.success(`Deleted ${files(deleted.length)} for good`, { id: PURGE_TOAST })
+
+      if (!failure) {
+        toast.success(`Deleted ${files(deleted.length)} for good`, { id: PURGE_TOAST })
+      } else if (deleted.length) {
+        toast.warning(`Deleted ${files(deleted.length)} for good; the rest failed`, {
+          id: PURGE_TOAST,
+          description: errorMessage(failure),
+        })
+      } else {
+        toast.dismiss(PURGE_TOAST)
+        toastApiError(failure)
+      }
     },
     onError: (e) => {
       toast.dismiss(PURGE_TOAST)
@@ -852,7 +870,12 @@ export function MediaPage() {
       <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
       {canWrite && trash && (
         <>
-          <Button variant="ghost" aria-label="Restore" onClick={() => restoreFiles([...selected])} disabled={restoring}>
+          <Button
+            variant="ghost"
+            aria-label="Restore"
+            onClick={() => restoreSelected([...selected])}
+            disabled={restoring}
+          >
             <Undo2 /> {barLabel('Restore')}
           </Button>
           <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />

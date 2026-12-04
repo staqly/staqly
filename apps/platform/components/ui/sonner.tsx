@@ -63,23 +63,26 @@ const Toaster = ({ ...props }: ToasterProps) => {
         {
           '--normal-bg': 'var(--popover)',
           '--normal-text': 'var(--popover-foreground)',
-          '--normal-border': 'var(--border)',
+          // A visible edge on the light page: --border alone vanished on near-white backgrounds.
+          '--normal-border': 'color-mix(in oklch, var(--foreground) 16%, transparent)',
           '--border-radius': 'var(--radius)',
           // Sonner's 356 px fits a title and two buttons poorly: a long title wrapped to three lines.
           '--width': '480px',
           // Opaque: a light brand tint mixed into the popover colour (--brand-soft is translucent).
-          '--success-bg': 'color-mix(in oklch, var(--brand) 14%, var(--popover))',
-          '--success-border': 'color-mix(in oklch, var(--brand) 35%, transparent)',
+          '--success-bg': 'color-mix(in oklch, var(--brand) 20%, var(--popover))',
+          '--success-border': 'color-mix(in oklch, var(--brand) 60%, transparent)',
           '--success-text': 'var(--brand-strong)',
           // Sonner's own info blue is navy on near-black in dark mode, too faint to notice; the same tint as success.
-          '--info-bg': 'color-mix(in oklch, var(--chart-3) 18%, var(--popover))',
-          '--info-border': 'color-mix(in oklch, var(--chart-3) 45%, transparent)',
+          '--info-bg': 'color-mix(in oklch, var(--chart-3) 22%, var(--popover))',
+          '--info-border': 'color-mix(in oklch, var(--chart-3) 65%, transparent)',
           '--info-text': 'color-mix(in oklch, var(--chart-3) 55%, var(--popover-foreground))',
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: 'cn-toast pr-9!',
+          // A shadow lifts the toast off the page: flat, a pale toast on a pale page went unnoticed.
+          toast:
+            'cn-toast pr-9! shadow-[0_16px_40px_-12px_rgb(15_23_42/0.28),0_4px_10px_-4px_rgb(15_23_42/0.14)]! dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]!',
           // A plain × in the top-right corner instead of Sonner's floating circle on the top-left; on touch screens
           // its 20 px box gets a 40 px hit area.
           closeButton:

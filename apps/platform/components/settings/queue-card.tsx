@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ListChecks, RotateCcw, X } from 'lucide-react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 
 import { ErrorState } from '@/components/common/error-state'
 import { SkeletonList } from '@/components/common/skeleton-list'
@@ -10,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { api, type Job } from '@/lib/api'
 import { formatDateTime, timeAgo } from '@/lib/format'
-import { namedToast, toastApiError } from '@/lib/notify'
+import { namedToast, quoted, toastApiError } from '@/lib/notify'
 import { qk, useJobStats, useJobs } from '@/lib/queries'
 import { TONES } from '@/lib/tones'
 import { cn } from '@/lib/utils'
@@ -53,7 +54,8 @@ function JobRow({ job }: { job: Job }) {
     mutationFn: () => api.retryJob(job.id),
     onSuccess: () => {
       refresh()
-      namedToast(KIND_LABELS[job.kind] ?? job.kind, 'is queued again')
+      // Queued, not done yet: info, not success.
+      toast.info(`${quoted(KIND_LABELS[job.kind] ?? job.kind)} is queued again`)
     },
     onError: (e) => toastApiError(e),
   })

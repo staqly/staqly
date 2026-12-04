@@ -205,6 +205,27 @@ describe('media library page', () => {
     expect(api.find('POST', '/v1/media/med_sun/restore')).toHaveLength(1)
   })
 
+  it('Undo that restores only some files says so, in place of the deleted toast', async () => {
+    mockApi({
+      'GET /v1/media': { data: [SUNSET, CLIP] },
+      'POST /v1/media/delete': { deleted: ['med_sun', 'med_clip'], missing: [] },
+      'POST /v1/media/med_sun/restore': SUNSET,
+      'GET /v1/workspace/usage': usage(PLANS[1]!),
+    })
+    const user = userEvent.setup()
+
+    renderWithProviders(<MediaPage />, { mode: 'cloud' })
+    await user.click(await screen.findByRole('button', { name: 'Select Sunset.png' }))
+    await user.click(screen.getByRole('button', { name: 'Select clip.mp4' }))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Restored 1, 1 failed')).toBeInTheDocument()
+    expect(screen.queryByText('Moved to Deleted')).toBeNull()
+    // The restored one is back in the list, the other is not.
+    expect(await screen.findByRole('button', { name: 'Select Sunset.png' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Select clip.mp4' })).toBeNull()
+  })
+
   it('a search that hides selected files clears the selection, so no action reaches a file out of view', async () => {
     mockApi({
       'GET /v1/media': ({ query }: { query: URLSearchParams }) => ({ data: query.get('q') ? [CLIP] : [SUNSET, CLIP] }),
@@ -499,6 +520,58 @@ describe('media drag and drop, Deleted and Duplicates', () => {
     await waitFor(() => expect(api.find('POST', '/v1/media/delete')).toHaveLength(1))
     expect(api.find('POST', '/v1/media/delete')[0]!.body).toEqual({ ids: ['med_old'], permanent: true })
     await waitFor(() => expect(screen.queryAllByTestId('media-tile')).toHaveLength(0))
+  })
+
+  it('restoring some of the selected files keeps the restored ones out of Deleted and the failed one selected', async () => {
+    const when = { deleted_at: '2026-10-20T10:00:00Z', purge_at: '2099-11-19T10:00:00Z' }
+    const api = mockApi({
+      'GET /v1/media': ({ query }: { query: URLSearchParams }) => ({
+        data: query.get('deleted') === 'true' ? [{ ...SUNSET, ...when }, item('med_old', when)] : [CLIP],
+      }),
+      'GET /v1/media-folders': { ...FOLDERS, deleted_files: 2 },
+      'POST /v1/media/med_sun/restore': SUNSET,
+      'GET /v1/workspace/usage': usage(PLANS[1]!),
+    })
+    const user = userEvent.setup()
+
+    renderWithProviders(<MediaPage />, { mode: 'cloud' })
+    await user.click(await within(screen.getByTestId('media-pane')).findByRole('button', { name: /Deleted/ }))
+    await user.click(await screen.findByRole('button', { name: 'Select Sunset.png' }))
+    await user.click(screen.getByRole('button', { name: 'Select med_old.png' }))
+    await user.click(
+      within(screen.getByRole('toolbar', { name: 'Selected files' })).getByRole('button', { name: 'Restore' }),
+    )
+    expect(await screen.findByText('Restored 1, 1 failed')).toBeInTheDocument()
+    expect(api.find('POST', '/v1/media/med_old/restore')).toHaveLength(1)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Sunset\.png/ })).toBeNull())
+    expect(screen.getByRole('toolbar', { name: 'Selected files' })).toHaveTextContent('1 selected')
+  })
+
+  it('emptying Deleted that fails part way says what is gone for good and drops it from the list', async () => {
+    const when = { deleted_at: '2026-10-20T10:00:00Z', purge_at: '2099-11-19T10:00:00Z' }
+    const many = Array.from({ length: 201 }, (_, i) => item(`med_${i}`, when))
+    let batches = 0
+    const api = mockApi({
+      'GET /v1/media': ({ query }: { query: URLSearchParams }) => ({
+        data: query.get('deleted') === 'true' ? many : [CLIP],
+      }),
+      'GET /v1/media-folders': { ...FOLDERS, deleted_files: 201 },
+      'POST /v1/media/delete': ({ body }: { body: { ids: string[] } }) =>
+        ++batches === 1
+          ? { deleted: body.ids, missing: [] }
+          : { status: 500, body: { error: { code: 'internal', message: 'Disk is busy' } } },
+      'GET /v1/workspace/usage': usage(PLANS[1]!),
+    })
+    const user = userEvent.setup()
+
+    renderWithProviders(<MediaPage />, { mode: 'cloud' })
+    await user.click(await within(screen.getByTestId('media-pane')).findByRole('button', { name: /Deleted/ }))
+    await user.click(await screen.findByRole('button', { name: 'Empty Deleted' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Empty Deleted' }))
+    expect(await screen.findByText('Deleted 200 files for good; the rest failed')).toBeInTheDocument()
+    expect(screen.getByText('Disk is busy')).toBeInTheDocument()
+    expect(api.find('POST', '/v1/media/delete')).toHaveLength(2)
+    await waitFor(() => expect(screen.queryAllByTestId('media-tile')).toHaveLength(1))
   })
 
   it('groups identical files and keeps one', async () => {
