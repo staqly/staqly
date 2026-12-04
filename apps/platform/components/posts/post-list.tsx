@@ -52,7 +52,16 @@ import {
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { api, ApiError, type Collection, type Post, type PostQuery, type PostPage, type Provider } from '@/lib/api'
+import {
+  api,
+  ApiError,
+  type Collection,
+  errorMessage,
+  type Post,
+  type PostQuery,
+  type PostPage,
+  type Provider,
+} from '@/lib/api'
 import { formatDateTime, timeAgo } from '@/lib/format'
 import { namedToast, toastApiError } from '@/lib/notify'
 import {
@@ -745,21 +754,45 @@ async function retagPost(id: string, add: string[], drop: string[], again = true
   })
 }
 
-/** Runs one call per post (or post id) and reports how many worked; the rest are toasted once. */
+/** Runs one call per post (or post id) and reports how many worked, how many failed and the first error. */
 async function eachPost<T>(list: T[], run: (p: T) => Promise<Post>) {
   const done: Post[] = []
   let failed = 0
+  let error: unknown
 
   for (const p of list) {
     try {
       // One at a time on purpose: a long selection shouldn't burst into the per-minute request limit.
       done.push(await run(p))
-    } catch {
+    } catch (e) {
       failed++
+      error ??= e
     }
   }
 
-  return { done, failed }
+  return { done, failed, error }
+}
+
+/**
+ * One toast for a bulk action: success when all worked, the API's own error (with its plan actions) when none did, a
+ * warning naming the first error when some failed; `notes` say what was left out.
+ */
+function bulkToast(title: string, ok: number, failed: number, error: unknown, notes: (string | undefined)[] = []) {
+  if (ok === 0 && failed > 0) {
+    toastApiError(error)
+
+    return
+  }
+
+  const description = [...notes, failed > 0 ? `${failed} failed: ${errorMessage(error)}` : undefined]
+    .filter(Boolean)
+    .join(', ')
+
+  if (ok === 0 || failed > 0) {
+    toast.warning(title, { description })
+  } else {
+    toast.success(title, { description })
+  }
 }
 
 /** Posts dragged onto a collection in the pane: moved one at a time, one toast for all of them. */
@@ -769,12 +802,10 @@ export function useMovePosts() {
   return useMutation({
     mutationFn: ({ ids, to }: { ids: string[]; to: Collection }) =>
       eachPost(ids, (id) => api.updatePost(id, { collection: to.id })),
-    onSuccess: ({ done, failed }, { to }) => {
+    onSuccess: ({ done, failed, error }, { to }) => {
       done.forEach((p) => syncMovedPost(qc, p))
       invalidateAfterPostChange(qc)
-      toast.success(`${posts(done.length)} moved to ${to.name}`, {
-        description: failed > 0 ? `${failed} failed` : undefined,
-      })
+      bulkToast(`${posts(done.length)} moved to ${to.name}`, done.length, failed, error)
     },
   })
 }
@@ -805,11 +836,9 @@ export function PostSelectionBar({
   // Posts that went out are history: Delete leaves them out (the API keeps them too).
   const deletable = selected.filter((p) => !wentOut(p))
   const skipped = (n: number) => (n > 0 ? `${posts(n)} skipped` : undefined)
-  const finish = (verb: string, total: number, ok: number, failed: number) => {
+  const finish = (verb: string, total: number, ok: number, failed: number, error?: unknown) => {
     invalidateAfterPostChange(qc, undefined, { usage: true })
-    toast.success(`${posts(ok)} ${verb}`, {
-      description: [skipped(total - ok - failed), failed > 0 ? `${failed} failed` : ''].filter(Boolean).join(', '),
-    })
+    bulkToast(`${posts(ok)} ${verb}`, ok, failed, error, [skipped(total - ok - failed)])
     setDialog(null)
     onClear()
   }
@@ -820,44 +849,53 @@ export function PostSelectionBar({
         removePostFromLists(qc, id)
       }
 
-      finish('deleted', selected.length, res.deleted.length, 0)
+      // Posts that went out stay as history (left out here or kept by the API); missing ones were already gone.
+      const kept = selected.length - deletable.length + res.kept.length
+
+      invalidateAfterPostChange(qc, undefined, { usage: true })
+      bulkToast(`${posts(res.deleted.length)} deleted`, res.deleted.length, 0, undefined, [
+        kept > 0 ? `${posts(kept)} kept: they went out` : undefined,
+        res.missing.length > 0 ? `${posts(res.missing.length)} already deleted` : undefined,
+      ])
+      setDialog(null)
+      onClear()
     },
     onError: (e) => toastApiError(e),
   })
   const duplicate = useMutation({
     mutationFn: () => eachPost(selected, (p) => api.duplicatePost(p.id)),
-    onSuccess: ({ done, failed }) => {
+    onSuccess: ({ done, failed, error }) => {
       addDuplicates(qc, done)
-      finish('duplicated as drafts', selected.length, done.length, failed)
+      finish('duplicated as drafts', selected.length, done.length, failed, error)
     },
   })
   const unschedule = useMutation({
     mutationFn: () => eachPost(scheduled, (p) => api.cancelPost(p.id)),
-    onSuccess: ({ done, failed }) => {
+    onSuccess: ({ done, failed, error }) => {
       done.forEach((p) => syncPostInCache(qc, p))
-      finish('taken off the schedule', selected.length, done.length, failed)
+      finish('taken off the schedule', selected.length, done.length, failed, error)
     },
   })
   const archive = useMutation({
     mutationFn: () => eachPost(archivable, (p) => api.archivePost(p.id, !restoring)),
-    onSuccess: ({ done, failed }) => {
+    onSuccess: ({ done, failed, error }) => {
       done.forEach((p) => syncArchivedPost(qc, p))
-      finish(restoring ? 'brought back from the archive' : 'archived', selected.length, done.length, failed)
+      finish(restoring ? 'brought back from the archive' : 'archived', selected.length, done.length, failed, error)
     },
   })
   const move = useMutation({
     mutationFn: (collection: string) => eachPost(editable, (p) => api.updatePost(p.id, { collection })),
-    onSuccess: ({ done, failed }) => {
+    onSuccess: ({ done, failed, error }) => {
       done.forEach((p) => syncMovedPost(qc, p))
-      finish('moved', selected.length, done.length, failed)
+      finish('moved', selected.length, done.length, failed, error)
     },
   })
   const retag = useMutation({
     mutationFn: ({ add, drop }: { add: string[]; drop: string[] }) =>
       eachPost(editable, (p) => retagPost(p.id, add, drop)),
-    onSuccess: ({ done, failed }) => {
+    onSuccess: ({ done, failed, error }) => {
       done.forEach((p) => syncPostInCache(qc, p))
-      finish('updated', selected.length, done.length, failed)
+      finish('updated', selected.length, done.length, failed, error)
     },
   })
   const busy =

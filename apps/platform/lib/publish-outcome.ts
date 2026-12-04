@@ -1,6 +1,6 @@
 // Posts this tab sent off (Publish now) or is taking down (Unpublish), by id, until the live events say how it went
 // (LiveUpdates). A module of its own: the shell loads it on every page.
-const awaiting = new Map<string, { title: string; unpublish: boolean; left: number; failed: number }>()
+const awaiting = new Map<string, { title: string; unpublish: boolean; left: number; failed: number; manual: number }>()
 
 /** The toast's id for a post: the countdown, the progress and how it went replace each other in one toast. */
 export const publishToastId = (postId: string) => `publish:${postId}`
@@ -16,14 +16,17 @@ const changed = () => {
   }
 }
 
-/** Remember a post this tab just published (to `channels` channels) or started taking down from `channels`. */
-export function awaitOutcome(postId: string, title: string, unpublish = false, channels = 1) {
+/**
+ * Remember a post this tab just published (to `channels` channels) or started taking down from `channels`; `manual`
+ * channels can't be taken down by staqly and stay up until the person removes it there.
+ */
+export function awaitOutcome(postId: string, title: string, unpublish = false, channels = 1, manual = 0) {
   if (channels < 1) {
     return
   }
 
   // A post publishes with one post.published (or failed) at the end; it is taken down a channel at a time.
-  awaiting.set(postId, { title, unpublish, left: unpublish ? channels : 1, failed: 0 })
+  awaiting.set(postId, { title, unpublish, left: unpublish ? channels : 1, failed: 0, manual })
 
   if (!unpublish) {
     progress.set(postId, { done: 0, failed: 0, total: channels })
@@ -94,5 +97,5 @@ export function outcomeOf(e: { type: string; post_id?: string | null }) {
   awaiting.delete(e.post_id)
   progress.delete(e.post_id)
 
-  return { title: w.title, unpublish: w.unpublish, ok: w.failed === 0 }
+  return { title: w.title, unpublish: w.unpublish, ok: w.failed === 0, manual: w.manual }
 }

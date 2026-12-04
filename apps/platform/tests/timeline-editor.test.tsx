@@ -84,7 +84,9 @@ describe('the video and sound editor', () => {
     renderWithProviders(<TimelineEditor kind="audio" search="?project=prj_1" />, { mode: 'local' })
     await screen.findByText('1 sound clips')
     await user.click(screen.getByTestId('timeline-save'))
-    await screen.findByText('Could not save')
+    // The file is in Media already: only the project failed.
+    await screen.findByText('Saved to Media as med_new.m4a, but the project could not be saved')
+    expect(screen.queryByText('Could not save')).toBeNull()
 
     fail = false
     await user.click(screen.getByTestId('timeline-save'))

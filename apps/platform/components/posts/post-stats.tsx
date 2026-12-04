@@ -182,14 +182,23 @@ export function PostStats({ post, active }: { post: Post; active: boolean }) {
   const metrics = useQuery({ queryKey: key, queryFn: () => api.postMetrics(post.id), enabled: active && out })
   const [filter, setFilter] = useState<SentimentFilter>('all')
   const refresh = useMutation({
-    mutationFn: () => Promise.all([api.postMetrics(post.id, true), api.refreshPostResponses(post.id)]),
-    onSuccess: ([res]) => {
-      qc.setQueryData(key, res)
+    // Numbers and comments each on their own: one failing keeps what the other read.
+    mutationFn: () => Promise.allSettled([api.postMetrics(post.id, true), api.refreshPostResponses(post.id)]),
+    onSuccess: ([res, responses]) => {
+      const failed = [res, responses].find((r) => r.status === 'rejected')
+
+      if (res.status === 'fulfilled') {
+        qc.setQueryData(key, res.value)
+      }
+
+      if (failed) {
+        toastApiError(failed.reason)
+      }
+
       void qc.invalidateQueries({ queryKey: qk.postResponses(post.id) })
       // A read may find a channel's post deleted outside staqly: its target is then Unpublished.
       void qc.invalidateQueries({ queryKey: qk.post(post.id) })
     },
-    onError: (e) => toastApiError(e),
   })
   const rows = metrics.data?.data
   // Taken down everywhere it went out: the numbers and comments read last stay, nothing reads them again.

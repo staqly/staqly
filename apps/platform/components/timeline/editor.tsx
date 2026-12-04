@@ -32,7 +32,7 @@ import { NameField } from '@/components/design/name-field'
 import { SaveDialog } from '@/components/design/save-dialog'
 import { useHistory } from '@/components/design/store'
 import { Button } from '@/components/ui/button'
-import { api, mediaUrl, type Media } from '@/lib/api'
+import { api, errorMessage, mediaUrl, type Media } from '@/lib/api'
 import { downloadBlob } from '@/lib/format'
 import { toastApiError } from '@/lib/notify'
 import { useSession } from '@/lib/queries'
@@ -608,6 +608,8 @@ export default function TimelineEditor({ search, kind }: { search: string; kind:
     // The screen changes only when the progress moves by a percent, and nothing on it animates: on a slow or
     // software graphics card, redrawing the page starves the video encoder, which runs on the same GPU process.
     let shown = ''
+    // Set once the file is in Media: a later failure is only about the project.
+    let saved = ''
 
     void render(
       d,
@@ -629,6 +631,8 @@ export default function TimelineEditor({ search, kind }: { search: string; kind:
         }
 
         const media = await api.saveEdited(output, blob, name)
+
+        saved = media.original_name
 
         // The file is in Media from here on, whatever fails next: saving again replaces it instead of adding
         // another, and a post open in another tab follows it (a new video made from its Video button, or this one
@@ -664,7 +668,11 @@ export default function TimelineEditor({ search, kind }: { search: string; kind:
         })
       })
       .catch((e: unknown) => {
-        if (!(e instanceof DOMException && e.name === 'AbortError')) {
+        if (saved) {
+          toast.warning(`Saved to Media as ${saved}, but the project could not be saved`, {
+            description: errorMessage(e),
+          })
+        } else if (!(e instanceof DOMException && e.name === 'AbortError')) {
           toastApiError(e, what === 'save' ? 'Could not save' : 'Could not make the file')
         }
       })

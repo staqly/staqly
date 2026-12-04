@@ -101,7 +101,15 @@ export function LiveUpdates() {
       const id = done && e.post_id ? publishToastId(e.post_id) : undefined
 
       // icon: undefined drops the spinner the publishing toast carried (sonner merges updates into the same id).
-      if (done?.ok) {
+      if (done?.ok && done.unpublish && done.manual > 0) {
+        // Still live where staqly can't delete it: not a plain success.
+        toast.warning(`Unpublished, ${done.manual} left to remove by hand`, {
+          id,
+          description: `${done.title}: open it for the links.`,
+          duration: 8000,
+          icon: undefined,
+        })
+      } else if (done?.ok) {
         toast.success(done.unpublish ? 'Unpublished' : 'Published', {
           id,
           description: done.title,

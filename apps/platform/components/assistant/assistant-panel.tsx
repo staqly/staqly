@@ -52,6 +52,7 @@ import {
   type AssistantMessage,
 } from '@/lib/api'
 import { timeAgo } from '@/lib/format'
+import { toastApiError } from '@/lib/notify'
 import { refetchPostListsFromStart, refreshEventLists, useSession } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
@@ -560,6 +561,7 @@ function ChatHistory({
       onRemoved(id)
       void qc.invalidateQueries({ queryKey: ['assistant-chats'] })
     },
+    onError: (e) => toastApiError(e),
   })
   const rows = chats.data?.pages.flatMap((p) => p.data) ?? []
 

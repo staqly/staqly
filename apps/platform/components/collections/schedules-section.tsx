@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, Ellipsis, Pencil, Play, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 
 import { ChannelStack } from '@/components/channels/channel-avatars'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -30,7 +31,7 @@ import { useIsPast } from '@/hooks/use-is-past'
 import { api, type Collection, type Schedule, type ScheduleInput } from '@/lib/api'
 import { apiFieldErrors } from '@/lib/form-errors'
 import { formatDateTime, timeAgo } from '@/lib/format'
-import { namedToast, toastApiError } from '@/lib/notify'
+import { namedToast, quoted, toastApiError } from '@/lib/notify'
 import { qk, refetchPostListsFromStart, useChannels, useSchedules, useSession } from '@/lib/queries'
 import { formatSchedule } from '@/lib/schedule'
 import { cn } from '@/lib/utils'
@@ -532,6 +533,10 @@ function ScheduleSheet({
   )
 }
 
+/** A run's `last_result` that says it failed (RunScheduleNow and the job's failure in apps/api/internal/app/schedules.go). */
+export const scheduleRunFailed = (result?: string | null) =>
+  /^(endpoint failed|skipped|could not publish|failed)\b/.test(result ?? '')
+
 function ScheduleRow({
   schedule,
   collection,
@@ -550,15 +555,29 @@ function ScheduleRow({
     onSuccess: refresh,
     onError: (e) => toastApiError(e),
   })
+  const runToast = `run:${schedule.id}`
   const run = useMutation({
     mutationFn: () => api.runSchedule(schedule.id),
+    onMutate: () => {
+      toast.loading(`Running ${quoted(schedule.name)}…`, { id: runToast })
+    },
     onSuccess: (s) => {
       void refresh()
       // Every list from its first page: invalidating would reload each loaded page one by one.
       refetchPostListsFromStart(qc)
-      namedToast(s.name, 'ran', s.last_result || undefined)
+      // The same id replaces the spinner in place.
+      const result = { id: runToast, description: s.last_result || undefined }
+
+      if (scheduleRunFailed(s.last_result)) {
+        toast.error(`${quoted(s.name)} didn't run`, result)
+      } else {
+        toast.success(`${quoted(s.name)} ran`, result)
+      }
     },
-    onError: (e) => toastApiError(e),
+    onError: (e) => {
+      toast.dismiss(runToast)
+      toastApiError(e)
+    },
   })
   const del = useMutation({
     mutationFn: () => api.deleteSchedule(schedule.id),

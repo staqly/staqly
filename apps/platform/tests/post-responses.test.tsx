@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { PostStats } from '@/components/posts/post-stats'
+import { qk } from '@/lib/queries'
 
 import { post, target } from './fixtures'
 import { mockApi, renderWithProviders } from './utils'
@@ -72,6 +73,25 @@ describe('post responses', () => {
     await user.click(screen.getByRole('button', { name: /Refresh numbers and comments/ }))
     await waitFor(() => expect(api.find('POST', '/v1/posts/pst_1/responses/refresh')).toHaveLength(1))
     await waitFor(() => expect(api.find('GET', '/v1/posts/pst_1/responses')).toHaveLength(2))
+  })
+
+  it('a refresh whose comments fail still keeps the numbers it read', async () => {
+    mockApi({
+      'GET /v1/posts/pst_1/responses': data,
+      'POST /v1/posts/pst_1/responses/refresh': {
+        status: 500,
+        body: { error: { code: 'internal', message: 'Comments are down' } },
+      },
+      'GET /v1/posts/pst_1/metrics': ({ query }: { query: URLSearchParams }) =>
+        query.get('refresh') ? { data: [{ channel_id: 'ch_f', likes: 42 }] } : metrics,
+    })
+    const user = userEvent.setup()
+
+    const { client } = renderWithProviders(<PostStats post={published} active />)
+
+    await user.click(await screen.findByRole('button', { name: /Refresh numbers and comments/ }))
+    expect(await screen.findByText('Comments are down')).toBeInTheDocument()
+    await waitFor(() => expect(client.getQueryData(qk.postMetrics('pst_1'))).toMatchObject({ data: [{ likes: 42 }] }))
   })
 
   it('a comment whose author the platform hid says so instead of a bare @', async () => {

@@ -182,7 +182,7 @@ describe('webhooks page', () => {
 
     renderWithProviders(<WebhooksPage />, { mode: 'cloud' })
     await user.click(await screen.findByRole('button', { name: 'Retry delivery dlv_2' }))
-    expect(await screen.findByText('Delivery re-queued')).toBeInTheDocument()
+    expect(await screen.findByText('Sending delivery again…')).toBeInTheDocument()
     expect(api.find('POST', '/v1/webhook-deliveries/dlv_2/retry')).toHaveLength(1)
   })
 
@@ -203,7 +203,7 @@ describe('webhooks page', () => {
 
     renderWithProviders(<WebhooksPage />, { mode: 'cloud' })
     await user.click(await screen.findByRole('button', { name: /send test/i }))
-    expect(await screen.findByText('Test event queued')).toBeInTheDocument()
+    expect(await screen.findByText('Sending test event…')).toBeInTheDocument()
     expect(api.find('POST', '/v1/webhooks/wh_1/test')).toHaveLength(1)
   })
 

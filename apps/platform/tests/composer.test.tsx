@@ -817,6 +817,8 @@ describe('composer', () => {
 
     expect(await screen.findByText('Plan limit reached')).toBeInTheDocument()
     expect(screen.getByText('The X posts of this period are used up')).toBeInTheDocument()
+    // The post was made before the schedule was refused: it says where it went.
+    expect(screen.getByText('Saved as a draft')).toBeInTheDocument()
     // Nothing went out, so the drawer stays open with the text in it.
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
     expect(screen.getByTestId('post-content')).toHaveValue('Hello world')
