@@ -93,6 +93,18 @@ export async function exportVideo(t: Timeline, onProgress: (p: Progress) => void
   ])
 
   try {
+    if (!sound) {
+      const hasSoundClip = t.sounds.some((s) => s.volume > 0)
+      const audibleVideos = t.clips.filter((c) => c.kind === 'video' && c.volume > 0)
+
+      if (
+        hasSoundClip ||
+        (await Promise.all(audibleVideos.map((c) => videos.get(c.src)?.input.getPrimaryAudioTrack()))).some(Boolean)
+      ) {
+        throw new Error('This browser cannot export video with sound. Try a browser with an AAC or Opus encoder.')
+      }
+    }
+
     // The sound is mixed first and fed alongside the frames: the MP4 interleaves both tracks, so frames alone
     // would wait for sound that never comes.
     const mixed = sound ? await mix(t, (share) => onProgress({ stage: 'sound', share })) : null
