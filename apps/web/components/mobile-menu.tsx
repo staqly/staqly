@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import { isActive } from '@/components/nav-links'
 
 /** Hamburger menu below `lg`; closes on navigation and on Escape.
- * Absolute, not fixed: the header's backdrop-filter makes it the containing block. */
+ * Absolute, not fixed: the floating bar's backdrop-filter makes it the containing block. */
 export function MobileMenu({ links, signup, login }: { links: [string, string][]; signup: string; login: string }) {
   const pathname = usePathname()
   // Remember which page the menu was opened on, so navigating away closes it without an effect.
@@ -47,7 +47,7 @@ export function MobileMenu({ links, signup, login }: { links: [string, string][]
       {open && (
         <div
           id="mobile-menu"
-          className="absolute inset-x-0 top-full z-30 flex h-[calc(100dvh-4rem)] flex-col gap-1 border-t border-border bg-background px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+          className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 flex h-[calc(100dvh-6rem)] flex-col gap-1 overflow-y-auto rounded-2xl border border-border bg-background px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         >
           {links.map(([label, href]) => (
             <Link

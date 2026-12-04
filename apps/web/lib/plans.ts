@@ -138,18 +138,6 @@ export function money(n: number, currency: string) {
   }).format(n)
 }
 
-/** Prices include tax (Stripe works it out from the billing address): Swiss VAT in CHF, VAT in EUR, else sales tax. */
-export function taxNote(currency: string) {
-  switch (currency) {
-    case 'chf':
-      return 'incl. Swiss VAT'
-    case 'eur':
-      return 'incl. VAT'
-    default:
-      return 'incl. applicable taxes'
-  }
-}
-
 /** The price per month: billed monthly, or the yearly price spread over twelve months. */
 export function perMonth(p: SitePlan, interval: Interval) {
   return interval === 'year' ? p.year / 12 : p.month

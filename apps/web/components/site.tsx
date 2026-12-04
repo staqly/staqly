@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { MobileMenu } from '@/components/mobile-menu'
 import { NavLinks } from '@/components/nav-links'
 import { TRIAL_DAYS } from '@/lib/plans'
-import { DOCS, LOGIN, SIGNUP, btnPrimary, btnSecondary, wrap, wrapWide, SELF_HOST } from '@/lib/site'
+import { DOCS, LOGIN, SIGNUP, btnPrimary, btnSecondary, wrap, SELF_HOST } from '@/lib/site'
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="text-sm font-semibold text-brand-strong">{children}</p>
@@ -54,8 +54,9 @@ const navLinks: [string, string][] = [
 
 export function Nav() {
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur-md">
-      <div className={`${wrapWide} flex h-16 items-center gap-3 lg:gap-8`}>
+    // Zero height: the floating bar overlays the page, so each hero adds the bar's room to its top padding (pt-[…]).
+    <header className="sticky top-0 z-20 h-0 px-3 pt-3 sm:px-4">
+      <div className="relative mx-auto flex h-14 max-w-6xl items-center gap-3 rounded-2xl border border-border/70 bg-background/75 pr-2 pl-4 shadow-[0_10px_30px_-18px_rgb(30_20_60/0.35)] backdrop-blur-md lg:gap-8">
         <Link href="/" aria-label="Staqly home" className="flex min-h-10 items-center">
           <Logo wordmarkClassName="text-[18px]" />
         </Link>
@@ -167,7 +168,7 @@ export function PageHero({
       <div aria-hidden className="sq-pastel-bg absolute inset-0 -z-10" />
       <div aria-hidden className="sq-grid-bg absolute inset-0 -z-10" />
       <div
-        className={`${wrap} pt-14 pb-14 sm:pt-20 sm:pb-16 ${aside ? 'grid items-center gap-12 lg:grid-cols-[1fr_1.05fr]' : ''}`}
+        className={`${wrap} pt-32 pb-14 sm:pt-38 sm:pb-16 ${aside ? 'grid items-center gap-12 lg:grid-cols-[1fr_1.05fr]' : ''}`}
       >
         <div className="min-w-0">
           <div className="text-sm font-semibold text-brand-strong">{eyebrow}</div>
