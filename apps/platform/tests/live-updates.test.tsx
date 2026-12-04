@@ -6,8 +6,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { insertMedia, mediaKeys, useLiveMedia } from '@/components/media/media-cache'
 import { LiveUpdates } from '@/components/shell/live-updates'
 import { api, type Media, type MediaLibraryItem, type MediaPage, type Post, type StashEvent } from '@/lib/api'
-import { awaitOutcome, progressOf } from '@/lib/publish-outcome'
-import { undoToast } from '@/lib/publish-undo'
+import { progressOf } from '@/lib/publish-outcome'
+import { undoToast, unpublishToast } from '@/lib/publish-undo'
 import { announceWorkspace, qk } from '@/lib/queries'
 
 const event = (seq: number, type = 'webhook.test') =>
@@ -324,13 +324,17 @@ describe('live updates', () => {
     success.mockRestore()
   })
 
-  it('says Unpublished once every channel being taken down settled', async () => {
+  it('turns the Unpublishing toast into Unpublished once every channel being taken down settled', async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
     const initial = [event(1)]
     const success = vi.spyOn(toast, 'success').mockImplementation(() => 1)
+    const info = vi.spyOn(toast, 'info').mockImplementation(() => 1)
     const removed = (seq: number) => ({ ...event(seq, 'post.target_removed'), post_id: 'pst_down' }) as StashEvent
+    const removing = { removal: 'removing' } as NonNullable<Post['targets']>[number]
 
-    awaitOutcome('pst_down', 'Down', true, 2)
+    // One toast from the click to the outcome: a spinner first, no success before the channels report back.
+    unpublishToast({ id: 'pst_down', title: 'Down', content: 'x', targets: [removing, removing] } as Post)
+    expect(info).toHaveBeenCalledWith('Unpublishing…', expect.objectContaining({ id: 'publish:pst_down' }))
     qc.setQueryData(qk.recentEvents, initial)
     const fetchEvents = vi.spyOn(api, 'events').mockResolvedValue({ data: initial })
     const { unmount } = render(
@@ -347,12 +351,27 @@ describe('live updates', () => {
       qc.setQueryData(qk.recentEvents, [removed(3), removed(2), ...initial])
     })
     await waitFor(() =>
-      expect(success).toHaveBeenCalledWith('Unpublished', { id: undefined, description: 'Down', duration: 5000 }),
+      expect(success).toHaveBeenCalledWith('Unpublished', {
+        id: 'publish:pst_down',
+        description: 'Down',
+        duration: 5000,
+        icon: undefined,
+      }),
     )
     unmount()
     qc.clear()
     fetchEvents.mockRestore()
     success.mockRestore()
+    info.mockRestore()
+  })
+
+  it('says to remove it by hand when no channel can be taken down by a job', () => {
+    const info = vi.spyOn(toast, 'info').mockImplementation(() => 1)
+    const manual = { removal: 'manual' } as NonNullable<Post['targets']>[number]
+
+    unpublishToast({ id: 'pst_manual', title: 'Kept', content: 'x', targets: [manual] } as Post)
+    expect(info).toHaveBeenCalledWith('Remove it by hand', expect.objectContaining({ id: 'publish:pst_manual' }))
+    info.mockRestore()
   })
 })
 

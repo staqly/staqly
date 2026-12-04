@@ -97,8 +97,8 @@ export function LiveUpdates() {
     for (const e of fresh) {
       const done = outcomeOf(e)
 
-      // A publish ends the toast that followed it (publish-undo); unpublishing has none.
-      const id = done && !done.unpublish && e.post_id ? publishToastId(e.post_id) : undefined
+      // The outcome replaces the toast that followed Publish now or Unpublish (publish-undo).
+      const id = done && e.post_id ? publishToastId(e.post_id) : undefined
 
       // icon: undefined drops the spinner the publishing toast carried (sonner merges updates into the same id).
       if (done?.ok) {

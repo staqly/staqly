@@ -101,3 +101,33 @@ export function undoToast(saved: Post, onUndone: (draft: Post) => void) {
     }
   }, delay + FOLLOW_MS)
 }
+
+/**
+ * The toast after Unpublish: a spinner while the channels are taken down, then the same toast turns into Unpublished
+ * or Couldn't unpublish everywhere (LiveUpdates). Never a success first and an error a moment later.
+ */
+export function unpublishToast(post: Post) {
+  const id = publishToastId(post.id)
+  const description = postTitle(post, 60)
+  const removing = (post.targets ?? []).filter((t) => t.removal === 'removing').length
+
+  if (removing === 0) {
+    // Nothing for a job to take down (every picked platform is remove-by-hand): the post's channels say what to do.
+    toast.info('Remove it by hand', { id, description: `${description}: open it for the links.`, duration: 6000 })
+
+    return
+  }
+
+  awaitOutcome(post.id, description, true, removing)
+  toast.info('Unpublishing…', {
+    id,
+    description,
+    duration: Infinity,
+    icon: <Loader2Icon aria-hidden className="size-4 animate-spin" />,
+  })
+  setTimeout(() => {
+    if (isAwaited(post.id)) {
+      toast.info('Still unpublishing', { id, description: `${description}: open it to follow it.`, duration: 6000 })
+    }
+  }, FOLLOW_MS)
+}
