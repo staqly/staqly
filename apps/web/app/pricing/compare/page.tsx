@@ -8,7 +8,7 @@ import { wrap } from '@/lib/site'
 
 export const metadata: Metadata = pageMeta(
   'Compare plans',
-  'Starter, Plus, Pro and Business side by side, per user: channels, alerts, webhooks, API keys, storage, backups and support. Every plan includes editors, analytics, MCP and the REST API; yearly billing saves 20 % or more.',
+  'Starter, Plus, Pro and Business side by side, per user: channels, posts, AI, storage, team tools and support. Every plan includes the editors, analytics and AI assistant; yearly billing saves 20 % or more.',
   '/pricing/compare',
 )
 
@@ -22,9 +22,10 @@ export default function ComparePage() {
   return (
     <main id="main" className="flex-1">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(faqLd) }} />
-      <PageHero eyebrow={<Breadcrumb items={[['Pricing', '/pricing']]} />} title="Compare plans">
+      <PageHero eyebrow={<Breadcrumb items={[['Pricing', '/pricing']]} />} title="Every plan, side by side">
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Editors, analytics and automation on every plan. Compare shared workspace limits and planned features below.
+          Every plan has every tool. What changes is the room: channels, posts, AI and storage. The nerdy details are in
+          the table.
         </p>
         <CtaButtons />
       </PageHero>
@@ -42,7 +43,7 @@ export default function ComparePage() {
       <section aria-labelledby="faq" className="border-t border-border bg-card/40">
         <div className={`${wrap} py-16 sm:py-20`}>
           <h2 id="faq" className="text-2xl font-semibold tracking-[-0.03em]">
-            Questions about plans
+            Good questions
           </h2>
           <div className="mt-6 grid gap-3 md:grid-cols-2">
             {FAQ.map(([q, a]) => (

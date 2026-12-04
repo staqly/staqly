@@ -14,9 +14,10 @@ export const metadata: Metadata = pageMeta(
 export default function ToolsPage() {
   return (
     <main id="main" className="flex-1">
-      <PageHero eyebrow="Free tools" title="Small tools for posts that go everywhere.">
+      <PageHero eyebrow="Free tools" title="Free tools that save your posts.">
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-          Free, no sign-up, and everything runs in your browser: nothing you type leaves this page.
+          Check the length, the crop, the timing and the title in seconds. Free, no sign-up, and everything runs in your
+          browser: nothing you type leaves this page.
         </p>
       </PageHero>
       <section aria-labelledby="all-tools" className={`${wrap} py-12 sm:py-16`}>

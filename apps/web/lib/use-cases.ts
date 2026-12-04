@@ -13,52 +13,14 @@ export type UseCase = {
 
 export const allCases: UseCase[] = [
   {
-    slug: 'agent-fills-a-collection',
-    title: 'Let your agent write a week of posts, publish one every morning',
-    summary:
-      'Claude Code or Codex drafts into a collection; a schedule publishes the next waiting post every weekday at 9 and asks the agent for more when it runs dry.',
-    intro:
-      'Writing is cheap when an agent does it; keeping a steady rhythm is the hard part. Staqly holds the drafts and sends one out each morning, and tells the agent when the collection is empty.',
-    problem:
-      'An agent can write ten posts in a minute, but someone still has to copy each one into a platform at the right time. Giving every post a timestamp by hand is the same chore in a calendar.',
-    steps: [
-      'You create a collection and a schedule: weekdays at 09:00, your X channel and your n8n workflow, "the next waiting post".',
-      'Your agent calls create_post five times; the drafts wait in the collection.',
-      'Every morning the schedule publishes the oldest draft to both channels and records the links.',
-      'When nothing waits, the schedule records a request. The agent sees it in list_requested_work and writes the next batch.',
-      'You glance at the calendar on your phone and drag a post to another day when the news changes.',
-    ],
-    code: {
-      title: 'MCP tool calls',
-      body: `# the agent, once
-create_schedule {"collection":"Daily tips","name":"Weekday mornings",
-  "kind":"recurring","rule":{"times":["09:00"],"weekdays":[1,2,3,4,5],"tz":"Europe/Warsaw"},
-  "channels":["ch_x...","ch_n8n..."],"pick":"next","source":"agent"}
-
-# every night
-create_post {"collection":"Daily tips","title":"Drag to move","content":"Tip: drag a post on the calendar to move it.",
-  "targets":[{"channel_id":"ch_n8n..."},{"channel_id":"ch_x...","content":"Drag a post to move it."}]}
-
-# when the collection runs dry
-list_requested_work → {"kind":"posts","schedule":{"name":"Weekday mornings"}, ...}`,
-    },
-    result:
-      'The agent writes, staqly keeps the rhythm, you keep the final say on the calendar. Nothing is copied by hand.',
-    docs: [
-      ['Let an agent fill a collection', '/cookbook/agent-fills-a-collection'],
-      ['Schedules', '/automation/schedules'],
-      ['MCP tools reference', '/mcp/tools'],
-    ],
-  },
-  {
     slug: 'one-post-every-channel',
-    title: 'One post, every channel, each in its own length',
+    title: 'Write it once. Look good everywhere.',
     summary:
-      'Write once, pick the channels, and give X its 280 characters while your blog or newsletter, through your own automation, gets the long version. Staqly checks each platform’s limits before anything goes out.',
+      'One post, every channel, each at its own length. Staqly warns you about what a platform will reject before anything goes out, so no more four tabs and four typos.',
     intro:
-      'Every platform wants the same news in a different shape. The composer shows one text with a tab per channel, a counter per platform and a preview that says what each one objects to.',
+      'Every platform wants the same news in a different shape. Write once, tweak the short version for X, keep the long one for your newsletter, and see what each channel thinks before you hit publish.',
     problem:
-      'Posting the same announcement to four platforms means four tabs, four character limits and four places where a typo can slip in after the first one went out.',
+      'Posting one announcement to four platforms means four tabs, four character limits and four chances for a typo to slip in after the first one went out.',
     steps: [
       'Connect the channels once: sign in to X or LinkedIn, paste a bot token for Telegram, and add anything else as your own automation (an n8n workflow or a script).',
       'Write the post, click the channel avatars, and open a channel’s tab to shorten or retitle it.',
@@ -90,12 +52,109 @@ $ curl $API/v1/posts/post_oali.../preview
     ],
   },
   {
-    slug: 'publish-through-your-own-automation',
-    title: 'Publish through n8n or your own script, keep the calendar',
+    slug: 'manage-from-your-phone',
+    title: 'Run your content from the couch',
     summary:
-      'A channel on "your own automation" hands each post to a webhook receiver and waits for the link back. Any platform, any internal tool, same calendar.',
+      'Scan a QR code once and your calendar opens on your phone, signed in. Move a post, publish one now or fix a channel without opening the laptop.',
     intro:
-      'Staqly cannot reach every platform, and some publishing steps are yours alone. Add a channel that hands the post to your code; the post’s status and history look like any other.',
+      'The drafts are ready when you wake up. Decide what goes out today over breakfast, from your phone, instead of at the desk.',
+    problem: 'A calendar that lives on one computer is a calendar you check too late.',
+    steps: [
+      'In the dashboard, open "Connect a device" and scan the QR code with your phone.',
+      'The phone opens staqly already signed in: no key to type. The link works once and expires after five minutes.',
+      'The Schedule tab shows the day as a list; tap a post to publish it now, reschedule or edit.',
+      'Channels says when an account needs reconnecting; Alerts reach the same phone.',
+      'Revoke the phone any time in Settings, under Devices.',
+    ],
+    code: {
+      title: 'Terminal',
+      body: `# open the dashboard to your Wi-Fi
+$ PUBLIC_DASHBOARD_URL=http://192.168.1.23:8080 staqly serve --expose
+
+# sign this computer in, then Settings → Connect a device
+$ staqly serve connect-link`,
+    },
+    result: 'Your drafts get written overnight; you shape the calendar over breakfast.',
+    docs: [
+      ['Manage from your phone', '/cookbook/manage-from-your-phone'],
+      ['Phones and tablets', '/dashboard/phones-and-tablets'],
+    ],
+  },
+  {
+    slug: 'know-when-it-went-out',
+    title: 'Know it went out. Or that it did not.',
+    summary:
+      'A ping on Telegram, Slack, Discord or email when a post is live, when a channel needs reconnecting and when you are out of drafts. You hear it from us, not from a reader.',
+    intro:
+      'A scheduler you have to babysit is just another chore. Staqly tells you the three things that matter: it published, it failed, or a channel needs you.',
+    problem: 'A login quietly expires, a platform refuses your 9:00 post, and you find out from a reader at noon.',
+    steps: [
+      'Create an alert: a Telegram, Slack or Discord bot, an ntfy topic or an SMTP account.',
+      'By default it tells about post.published, post.failed and channel.needs_reconnect.',
+      'Add schedule.posts_requested to hear when a collection runs dry, or post.scheduled for every new entry on the calendar.',
+      'Each message links to the post in the dashboard; batch them with a digest window when a schedule publishes a lot.',
+    ],
+    code: {
+      title: 'Terminal',
+      body: `$ curl -X POST $API/v1/alerts -H 'Content-Type: application/json' -d '{
+    "name":"My phone","type":"ntfy",
+    "config":{"topic":"staqly-7f3k9q2","server_url":"https://ntfy.sh"},
+    "events":["post.published","post.failed","channel.needs_reconnect","schedule.posts_requested"]}'
+
+$ curl -X POST $API/v1/alerts/$ALERT_ID/test
+→ {"ok":true}`,
+    },
+    result: 'You find out before your readers do, and fix it from your phone.',
+    docs: [
+      ['Alerts', '/automation/alerts'],
+      ['Event types', '/api/events'],
+    ],
+  },
+  {
+    slug: 'agent-fills-a-collection',
+    title: 'Ask your AI for a week of posts. Get one a day.',
+    summary:
+      'Your AI assistant drafts the posts, Staqly publishes one every weekday morning and asks for more when the pile runs low. You keep the final say.',
+    intro:
+      'Writing is the easy part when an AI helps; showing up every day is the hard part. Staqly keeps the drafts, publishes one each morning and tells your assistant when it is time for more.',
+    problem:
+      'An AI can write ten posts in a minute, but someone still has to paste each one into a platform at the right time. Setting a time on every post by hand is the same chore, in a calendar.',
+    steps: [
+      'You create a collection and a schedule: weekdays at 09:00, your X channel and your n8n workflow, "the next waiting post".',
+      'Your agent calls create_post five times; the drafts wait in the collection.',
+      'Every morning the schedule publishes the oldest draft to both channels and records the links.',
+      'When nothing waits, the schedule records a request. The agent sees it in list_requested_work and writes the next batch.',
+      'You glance at the calendar on your phone and drag a post to another day when the news changes.',
+    ],
+    code: {
+      title: 'MCP tool calls',
+      body: `# the agent, once
+create_schedule {"collection":"Daily tips","name":"Weekday mornings",
+  "kind":"recurring","rule":{"times":["09:00"],"weekdays":[1,2,3,4,5],"tz":"Europe/Warsaw"},
+  "channels":["ch_x...","ch_n8n..."],"pick":"next","source":"agent"}
+
+# every night
+create_post {"collection":"Daily tips","title":"Drag to move","content":"Tip: drag a post on the calendar to move it.",
+  "targets":[{"channel_id":"ch_n8n..."},{"channel_id":"ch_x...","content":"Drag a post to move it."}]}
+
+# when the collection runs dry
+list_requested_work → {"kind":"posts","schedule":{"name":"Weekday mornings"}, ...}`,
+    },
+    result:
+      'Your AI writes, Staqly keeps the rhythm, and you keep the final say on the calendar. Nothing is copied by hand.',
+    docs: [
+      ['Let an agent fill a collection', '/cookbook/agent-fills-a-collection'],
+      ['Schedules', '/automation/schedules'],
+      ['MCP tools reference', '/mcp/tools'],
+    ],
+  },
+  {
+    slug: 'publish-through-your-own-automation',
+    title: 'Even the channels nobody supports',
+    summary:
+      'Newsletter tool, internal app, a platform with no official integration: hand the post to your own n8n flow or script and keep it on the same calendar.',
+    intro:
+      'Staqly cannot reach every platform, and some publishing steps are yours alone. Add a channel that hands the post to your own automation; its status and history look like any other.',
     problem:
       'A newsletter service, an internal tool or a platform without an official API falls outside every scheduler. You end up with a second calendar and a cron job nobody remembers.',
     steps: [
@@ -126,13 +185,13 @@ $ curl -X POST $API/v1/posts/post_oali.../targets/ch_mine.../result \\
   },
   {
     slug: 'posts-from-your-endpoint',
-    title: 'Feed a schedule from a tiny service of yours',
+    title: 'A tip of the day that writes itself',
     summary:
-      'When a collection runs dry, the schedule calls your endpoint, signed, and publishes the posts it answers with. A tip of the day in thirty lines.',
+      'Daily tips, weekly stats, quotes from your changelog: let a tiny service of yours supply the posts, and Staqly schedules and publishes them.',
     intro:
-      'Not every stream needs an agent. A schedule can ask a small HTTP service for the next post and publish whatever it returns, at that same slot.',
+      'Not every stream needs an AI. When your drafts run out, a schedule can ask a small service of yours for the next post and publish whatever it returns, in that same slot.',
     problem:
-      'A daily tip, a weekly stat, a quote from your changelog: content that a function can produce, but that still needs a calendar, channels and a record of what went out.',
+      'A daily tip, a weekly stat, a quote from your changelog: content a function can produce, but that still needs a calendar, channels and a record of what went out.',
     steps: [
       'Create a schedule with "Call an endpoint that returns posts" and a secret.',
       'Your endpoint verifies the signature and answers {"posts":[...]}.',
@@ -152,66 +211,6 @@ POST /tips   X-Staqly-Signature: sha256=...
     docs: [
       ['Posts from your endpoint', '/cookbook/posts-from-your-endpoint'],
       ['Schedules', '/automation/schedules'],
-    ],
-  },
-  {
-    slug: 'know-when-it-went-out',
-    title: 'Know the moment a post went out, or failed',
-    summary:
-      'Telegram, Slack, Discord, ntfy or email tell you when a post was published, when a channel needs reconnecting and when a schedule asks for more.',
-    intro:
-      'A scheduler you have to watch is a chore. Alerts bring the three things that matter to your phone: published, failed, reconnect needed.',
-    problem:
-      'A token expires quietly, a platform refuses a post at 9:00, and you learn about it from a reader at noon.',
-    steps: [
-      'Create an alert: a Telegram, Slack or Discord bot, an ntfy topic or an SMTP account.',
-      'By default it tells about post.published, post.failed and channel.needs_reconnect.',
-      'Add schedule.posts_requested to hear when a collection runs dry, or post.scheduled for every new entry on the calendar.',
-      'Each message links to the post in the dashboard; batch them with a digest window when a schedule publishes a lot.',
-    ],
-    code: {
-      title: 'Terminal',
-      body: `$ curl -X POST $API/v1/alerts -H 'Content-Type: application/json' -d '{
-    "name":"My phone","type":"ntfy",
-    "config":{"topic":"staqly-7f3k9q2","server_url":"https://ntfy.sh"},
-    "events":["post.published","post.failed","channel.needs_reconnect","schedule.posts_requested"]}'
-
-$ curl -X POST $API/v1/alerts/$ALERT_ID/test
-→ {"ok":true}`,
-    },
-    result: 'You find out before your readers do, and fix it from your phone.',
-    docs: [
-      ['Alerts', '/automation/alerts'],
-      ['Event types', '/api/events'],
-    ],
-  },
-  {
-    slug: 'manage-from-your-phone',
-    title: 'Agents write overnight, you shuffle the calendar over breakfast',
-    summary:
-      'Scan a QR code once and your phone opens your workspace signed in. Move a post, publish one now, reconnect a channel from anywhere on your Wi-Fi.',
-    intro:
-      'The drafts are written by the time you wake up. Connect your phone once and decide what goes out today from the couch, instead of at the laptop.',
-    problem: 'A calendar that lives on one computer is a calendar you check too late.',
-    steps: [
-      'In the dashboard, open "Connect a device" and scan the QR code with your phone.',
-      'The phone opens staqly already signed in: no key to type. The link works once and expires after five minutes.',
-      'The Schedule tab shows the day as a list; tap a post to publish it now, reschedule or edit.',
-      'Channels says when an account needs reconnecting; Alerts reach the same phone.',
-      'Revoke the phone any time in Settings, under Devices.',
-    ],
-    code: {
-      title: 'Terminal',
-      body: `# open the dashboard to your Wi-Fi
-$ PUBLIC_DASHBOARD_URL=http://192.168.1.23:8080 staqly serve --expose
-
-# sign this computer in, then Settings → Connect a device
-$ staqly serve connect-link`,
-    },
-    result: 'Your agents run overnight; you shape the calendar over breakfast.',
-    docs: [
-      ['Manage from your phone', '/cookbook/manage-from-your-phone'],
-      ['Phones and tablets', '/dashboard/phones-and-tablets'],
     ],
   },
 ]

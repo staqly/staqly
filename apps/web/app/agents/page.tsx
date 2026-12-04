@@ -95,7 +95,7 @@ export default function AgentsPage() {
         eyebrow="AI agents"
         title={
           <>
-            Give your agent <span className="sq-gradient-text">a calendar to write into.</span>
+            Your AI writes the posts. <span className="sq-gradient-text">Staqly keeps them on time.</span>
           </>
         }
         aside={
@@ -112,8 +112,8 @@ schedule_post  {"post_id":"post_...","publish_at":"...T09:00:00Z"}
         }
       >
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
-          Connect Claude Code, Codex, Cursor or any MCP client in one line. Your agent writes the posts and puts them on
-          the calendar; Staqly publishes them on time and asks for more when a collection runs dry.
+          Heard that Claude can run your socials? It can. Connect Claude Code, Codex, Cursor or any MCP client in one
+          line: your agent fills the calendar, you approve, and nothing goes out that you didn’t allow.
         </p>
         <CtaButtons
           secondary={
@@ -125,7 +125,7 @@ schedule_post  {"post_id":"post_...","publish_at":"...T09:00:00Z"}
       </PageHero>
 
       <section className={`${wrap} py-20 sm:py-24`}>
-        <SectionHead eyebrow="Just ask" title="Talk to your agent like you would to a social media manager." />
+        <SectionHead eyebrow="Just ask" title="Tell it what you want. Like you would a social media manager." />
         <ul className="mt-10 grid gap-4 md:grid-cols-3">
           {asks.map((a) => (
             <li
@@ -144,7 +144,7 @@ schedule_post  {"post_id":"post_...","publish_at":"...T09:00:00Z"}
 
       <section id="install" className="scroll-mt-16 border-y border-border bg-card/40">
         <div className={`${wrap} py-20 sm:py-24`}>
-          <SectionHead eyebrow="Install" title="One line per agent.">
+          <SectionHead eyebrow="Set up in a minute" title="One line, and your agent is on the team.">
             Create a workspace, copy its API key into{' '}
             <code className="rounded bg-muted px-1 font-mono text-[0.9em]">STAQLY_API_KEY</code> and add one line to
             your agent.
@@ -180,7 +180,7 @@ schedule_post  {"post_id":"post_...","publish_at":"...T09:00:00Z"}
         className={`${wrap} grid gap-12 py-20 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center`}
       >
         <div>
-          <SectionHead eyebrow="How it runs" title="Write, preview, schedule, refill." />
+          <SectionHead eyebrow="How it runs" title="It writes. It checks. It schedules. It refills." />
           <ol className="mt-8 space-y-4">
             <Step n={1}>The agent writes: create_post with the text, the media and one target per channel.</Step>
             <Step n={2}>It checks: preview_post says what each platform objects to; update_post fixes it.</Step>
@@ -193,7 +193,7 @@ schedule_post  {"post_id":"post_...","publish_at":"...T09:00:00Z"}
         <div className="sq-reveal rounded-3xl border border-border bg-card p-7 sm:p-9">
           <p className="text-sm font-semibold text-brand-strong">Writing is not publishing</p>
           <h3 className="mt-3 text-2xl font-semibold tracking-tight text-balance">
-            Decide which agent may press the button.
+            Your agent drafts. You decide who hits publish.
           </h3>
           <dl className="mt-6 space-y-5">
             {keys.map(([who, scope, what]) => (
@@ -218,7 +218,7 @@ schedule_post  {"post_id":"post_...","publish_at":"...T09:00:00Z"}
 
       <section className="border-y border-border bg-card/40">
         <div className={`${wrap} py-20 sm:py-24`}>
-          <SectionHead eyebrow="What the agent gets" title="100 tools. These are the ones that matter." />
+          <SectionHead eyebrow="What the agent gets" title="100 tools, so your agent can do the busywork." />
           <div className="mt-10 overflow-hidden rounded-2xl border border-border bg-background">
             <table className="block w-full text-left text-sm sm:table">
               <tbody className="block sm:table-row-group">
@@ -247,7 +247,7 @@ schedule_post  {"post_id":"post_...","publish_at":"...T09:00:00Z"}
       <section className={`${wrap} py-20 sm:py-24`}>
         <div className="flex flex-col gap-6 rounded-3xl border border-[color-mix(in_oklch,var(--brand)_30%,transparent)] bg-brand-soft/30 p-7 sm:flex-row sm:items-center sm:justify-between sm:p-10">
           <div className="max-w-2xl">
-            <h2 className="text-2xl font-semibold tracking-tight text-balance">See what people build with it.</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-balance">Want to see it in action?</h2>
             <p className="mt-2 leading-relaxed text-muted-foreground">
               A week of posts from one prompt, one post in every channel’s length, publishing through n8n, feeding a
               schedule from your own endpoint.

@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import { Rotator } from '@/components/rotator'
 import { PhoneShot, Shot } from '@/components/shot'
 import { Eyebrow, SectionHead, TrialNote } from '@/components/site'
 import { TerminalCard } from '@/components/terminal'
@@ -31,6 +32,8 @@ import {
 import { TOOLS } from '@/lib/tools'
 import { allCases } from '@/lib/use-cases'
 
+const ROTATING = ['Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Threads', 'X']
+
 function Hero() {
   return (
     <section className="relative isolate overflow-hidden">
@@ -41,21 +44,21 @@ function Hero() {
       />
       <div className={`${wrap} flex flex-col items-center pt-14 text-center sm:pt-20`}>
         <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur">
-          <span className="size-1.5 shrink-0 rounded-full bg-brand" /> Social media scheduler for you and your AI agents
+          <Sparkles className="size-3.5 shrink-0 text-brand" /> Your AI social media manager
         </p>
         <h1 className="mt-7 max-w-4xl text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.05em] text-balance sm:text-6xl lg:text-[4.6rem]">
-          Your posts on every platform, <span className="sq-gradient-text">right on time.</span>
+          Your social media on autopilot. <span className="sq-gradient-text">You just approve.</span>
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl">
-          Write or design a post once, pick the channels, give it a time or a weekly rhythm. Staqly publishes it to
-          Instagram, LinkedIn, X, TikTok, YouTube and 15 more, and lets you or your AI fill the calendar ahead.
+          Tell Staqly what’s coming up. It writes the posts, makes the pictures and videos, and publishes them on{' '}
+          <Rotator words={ROTATING} /> at the right time. Nothing goes out without your OK.
         </p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <a href={SIGNUP} className={`${btnPrimary} h-12 px-6 text-base`}>
             Start free trial <ArrowRight className="size-4" />
           </a>
-          <Link href="/#how" className={`${btnSecondary} h-12 px-6 text-base`}>
-            See how it works
+          <Link href="/#ai" className={`${btnSecondary} h-12 px-6 text-base`}>
+            Meet the assistant
           </Link>
         </div>
         <TrialNote className="mt-5" />
@@ -91,7 +94,7 @@ function ChannelStrip() {
   return (
     <section aria-labelledby="strip" className="border-y border-border bg-card/40 py-8">
       <p id="strip" className="px-5 text-center text-sm text-balance text-muted-foreground">
-        Publishes straight to the platforms your audience uses, and anywhere else through n8n or a script
+        One post. Every platform your audience scrolls.
       </p>
       <div className="sq-marquee-wrap mt-6 overflow-hidden">
         <ul className="sq-marquee flex w-max gap-3">
@@ -111,38 +114,73 @@ function ChannelStrip() {
   )
 }
 
+const stats: { to?: number; text?: string; label: string }[] = [
+  { to: CHANNELS.length - 1, label: 'platforms from one calendar' },
+  { to: 1, label: 'post written, every channel covered' },
+  { text: 'Allow', label: 'on every change the AI wants to make' },
+  { text: 'Free', label: 'to run on your own machine: it’s open source' },
+]
+
+/** Facts, not testimonials: what you get, counted. */
+function Stats() {
+  return (
+    <section aria-label="Staqly in numbers" className={`${wrap} py-14 sm:py-20`}>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className="sq-reveal border-l-2 border-brand/60 pl-5">
+            <dt className="sr-only">{s.label}</dt>
+            <dd className="sq-gradient-text text-5xl font-semibold tracking-[-0.04em] tabular-nums sm:text-6xl">
+              {s.text ?? (
+                <>
+                  <span className="sr-only">{s.to}</span>
+                  <span aria-hidden className="sq-count" style={{ '--to': s.to } as React.CSSProperties} />
+                </>
+              )}
+            </dd>
+            <dd aria-hidden className="mt-2 text-sm leading-snug text-pretty text-muted-foreground">
+              {s.label}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
 const audiences: { who: string; title: string; body: string }[] = [
   {
     who: 'Creators',
-    title: 'Post every day without living in five apps.',
-    body: 'Batch the week’s reels and captions on Sunday. A schedule sends one out every evening at 18:00, on Instagram, TikTok and Threads at once.',
+    title: 'Post every day. Without living in five apps.',
+    body: 'Batch the week’s reels and captions on Sunday. Staqly sends one out every evening at 18:00, on Instagram, TikTok and Threads at once.',
   },
   {
-    who: 'Small teams and agencies',
-    title: 'One calendar for every account and every client.',
-    body: 'Channel groups per brand, teammates with their own roles, and a preview link a client can comment on without an account.',
+    who: 'Agencies and small teams',
+    title: 'Every client. Every account. One calendar.',
+    body: 'A space per brand, teammates with their own roles, and a preview link clients can comment on, without an account.',
   },
   {
-    who: 'People with AI agents',
-    title: 'Let your agent fill the calendar.',
-    body: 'Claude Code, Codex, n8n or a script write posts into Staqly. It keeps the rhythm and asks for more when the queue runs dry.',
+    who: 'Founders',
+    title: 'No social media manager? Now you have one.',
+    body: 'Ask the assistant for a week of launch posts. Read them over coffee, tap Allow, and get back to building.',
   },
 ]
 
 function Audiences() {
   return (
-    <section className={`${wrap} py-20 sm:py-28`}>
-      <SectionHead eyebrow="Who it’s for" title="Built for people who post more than they have time for." />
-      <div className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-        {audiences.map((a, i) => (
-          <div key={a.who} className="sq-reveal border-t-2 border-brand/70 pt-6">
-            <p className="font-mono text-xs tracking-wider text-brand-strong uppercase">
-              0{i + 1} · {a.who}
-            </p>
-            <h3 className="mt-3 text-xl leading-snug font-semibold tracking-tight text-balance">{a.title}</h3>
-            <p className="mt-3 leading-relaxed text-muted-foreground">{a.body}</p>
-          </div>
-        ))}
+    <section className="border-y border-border bg-card/40">
+      <div className={`${wrap} py-20 sm:py-28`}>
+        <SectionHead eyebrow="Who it’s for" title="For people who post more than they have time for." />
+        <div className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+          {audiences.map((a, i) => (
+            <div key={a.who} className="sq-reveal border-t-2 border-brand/70 pt-6">
+              <p className="font-mono text-xs tracking-wider text-brand-strong uppercase">
+                0{i + 1} · {a.who}
+              </p>
+              <h3 className="mt-3 text-xl leading-snug font-semibold tracking-tight text-balance">{a.title}</h3>
+              <p className="mt-3 leading-relaxed text-muted-foreground">{a.body}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   )
@@ -170,8 +208,8 @@ function Chip({ children }: { children: ReactNode }) {
 
 const steps: { title: string; body: string; bullets: ReactNode[]; chips?: string[]; shot: ReactNode }[] = [
   {
-    title: 'Write it once',
-    body: 'Pick the channels and write one text. Open a channel’s tab to shorten it for X or give it a title for YouTube; a counter per platform and a check before publishing catch what each one would refuse.',
+    title: 'Write it once. Fit it everywhere.',
+    body: 'One text for every channel, or let the assistant draft it. Shorten it for X, add a title for YouTube, and a check before publishing catches anything a platform would refuse. No more “why did this get cut off?”.',
     bullets: [
       'Pictures, videos and a thread of comments under the post',
       'Design and Video right under the text, for the visual',
@@ -187,8 +225,8 @@ const steps: { title: string; body: string; bullets: ReactNode[]; chips?: string
     ),
   },
   {
-    title: 'Give it a time, or a rhythm',
-    body: 'Drop a post on a day, or let a collection keep the pace: every weekday at 09:00, every evening at 18:00, the next waiting post each time. Drag a post to move it, from your desk or your phone.',
+    title: 'Set the rhythm. Forget the alarm.',
+    body: 'Drop a post on a day, or set a pace once: every weekday at 09:00, every evening at 18:00. Staqly picks the next waiting post each time. Plans changed? Drag it, from your desk or your phone.',
     bullets: [
       'Day, week, month and list views, in your time zone',
       'Schedules per collection that survive daylight saving',
@@ -208,8 +246,8 @@ const steps: { title: string; body: string; bullets: ReactNode[]; chips?: string
     ),
   },
   {
-    title: 'Staqly publishes, and tells you',
-    body: 'At its time every channel goes out on its own and Staqly keeps the link. If a platform says no, the post moves to Needs attention with the reason and a Retry for that channel; the others are not held back.',
+    title: 'It goes out. You get on with your day.',
+    body: 'At its time every channel publishes on its own. If a platform says no, Staqly retries, tells you why, and the other channels still go out. You find out from a ping, not from an angry client.',
     bullets: [
       'Failed channels retry on their own first',
       'Alerts on Telegram, Slack, Discord, ntfy or email',
@@ -228,10 +266,10 @@ const steps: { title: string; body: string; bullets: ReactNode[]; chips?: string
 
 function HowItWorks() {
   return (
-    <section id="how" className="scroll-mt-16 border-y border-border bg-card/40">
+    <section id="how" className="scroll-mt-16">
       <div className={`${wrap} py-20 sm:py-28`}>
-        <SectionHead eyebrow="How it works" title="From idea to published in three steps." center>
-          No copying the same post into four apps, no alarm for 9 am. Here is the real dashboard.
+        <SectionHead eyebrow="How it works" title="From idea to everywhere in three steps." center>
+          No pasting the same post into five apps. No alarm for 9 am. This is the real app, not a mockup.
         </SectionHead>
         <ol className="mt-16 space-y-20 sm:mt-20 sm:space-y-28">
           {steps.map((s, i) => (
@@ -261,60 +299,54 @@ function HowItWorks() {
   )
 }
 
+const prompts = [
+  'Write three posts for next week’s launch and schedule them',
+  'Post a tip every weekday at 09:00 on LinkedIn and X',
+  'Make a 9:16 video of our new product for TikTok',
+  'Which posts failed this week, and why?',
+]
+
 function Ai() {
   return (
-    <section id="ai" className={`${wrap} scroll-mt-16 py-20 sm:py-28`}>
-      <SectionHead
-        eyebrow="AI, on your terms"
-        title={
-          <>
-            AI drafts the posts. <span className="sq-gradient-text">You decide what goes out.</span>
-          </>
-        }
-      >
-        Use the assistant built into the dashboard, or connect the agent you already work with. Either way the posts
-        land on your calendar first.
-      </SectionHead>
-      <div className="mt-12 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-        <article className="sq-reveal flex flex-col overflow-hidden rounded-3xl border border-border bg-card">
-          <div className="p-7 sm:p-9">
-            <p className="inline-flex items-center gap-2 text-sm font-semibold text-brand-strong">
-              <Sparkles className="size-4" /> The built-in assistant
-            </p>
-            <h3 className="mt-3 text-2xl font-semibold tracking-tight text-balance">
-              Ask in plain words. Every change waits for your Allow.
-            </h3>
-            <p className="mt-3 leading-relaxed text-muted-foreground">
-              “Which days next week are empty?” “Draft three posts to fill them.” Each change shows up with Allow and
-              Deny before it happens.
-            </p>
-          </div>
-          <div className="flex flex-1 flex-col pl-7 sm:pl-9">
-            <Shot
-              name="assistant"
-              alt="The AI Assistant panel beside the dashboard with suggestions such as 'Which days next week have nothing scheduled?' and 'Draft three posts to fill the empty days'"
-              sizes="(min-width: 64rem) 540px, calc(100vw - 4rem)"
-              crop="absolute inset-0 h-full object-[50%_30%]"
-              className="flex min-h-80 flex-1 flex-col [&>picture]:relative [&>picture]:flex-1 rounded-r-none rounded-b-none border-r-0 border-b-0 sm:rounded-r-none sm:rounded-b-none"
-            />
-          </div>
-        </article>
-        <article className="sq-reveal flex flex-col rounded-3xl border border-border bg-card p-7 sm:p-9">
-          <p className="text-sm font-semibold text-brand-strong">Your own agent</p>
-          <h3 className="mt-3 text-2xl font-semibold tracking-tight text-balance">
-            Claude Code, Codex, Cursor or n8n, connected in one line.
-          </h3>
-          <p className="mt-3 leading-relaxed text-muted-foreground">
-            It writes posts, puts them on the calendar and refills a collection when a schedule runs dry. Let it write
-            but not publish, and nothing goes out you didn’t schedule.
+    <section id="ai" className="scroll-mt-16 border-y border-border bg-card/40">
+      <div className={`${wrap} grid items-center gap-12 py-20 sm:py-28 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]`}>
+        <div>
+          <SectionHead
+            eyebrow="Your AI social media manager"
+            title={
+              <>
+                Just ask. <span className="sq-gradient-text">It does the rest.</span>
+              </>
+            }
+          >
+            The assistant writes the posts, makes the pictures and videos, fills the calendar and tells you what failed.
+            Every change waits for your Allow, so it never posts behind your back.
+          </SectionHead>
+          <ul className="mt-8 grid gap-2.5">
+            {prompts.map((p) => (
+              <li
+                key={p}
+                className="sq-reveal flex items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3 text-[15px]"
+              >
+                <Sparkles className="size-4 shrink-0 text-brand" />
+                <span>“{p}”</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 inline-flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            Then:
+            <span className="rounded-lg bg-brand px-2.5 py-1 text-xs font-semibold text-background">Allow</span>
+            <span className="rounded-lg border border-border px-2.5 py-1 text-xs font-semibold">Deny</span>
+            Your call, every time.
           </p>
-          <div className="min-w-0 text-left">
-            <ToolPreview agents />
-          </div>
-          <Link href="/agents" className={`mt-6 ${arrowLink} pointer-coarse:mt-3.5`}>
-            Connect your agent <ArrowRight className="size-4" />
-          </Link>
-        </article>
+        </div>
+        <div className="sq-reveal min-w-0">
+          <Shot
+            name="assistant"
+            alt="The AI Assistant panel beside the dashboard with suggestions such as 'Which days next week have nothing scheduled?' and 'Draft three posts to fill the empty days'"
+            sizes="(min-width: 64rem) 620px, calc(100vw - 2.5rem)"
+          />
+        </div>
       </div>
     </section>
   )
@@ -325,16 +357,16 @@ function Create() {
     <section className="border-y border-border bg-card/40">
       <div className={`${wrap} grid items-center gap-12 py-20 sm:py-28 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]`}>
         <div>
-          <SectionHead eyebrow="Create" title="Make the picture and the video right where you post.">
-            A design editor and a video editor run in your browser and save straight to your media library, ready for
-            the next post.
+          <SectionHead eyebrow="Create" title="Scroll-stopping visuals. No design degree.">
+            Templates, your brand kit, AI pictures and a video editor, right next to the post. Make it, drop it in,
+            schedule it. No exporting, no extra tab.
           </SectionHead>
           <Bullets
             items={[
               'Templates for quotes, announcements, carousels and thumbnails, in a size for every channel',
               'Your brand kit: colours, fonts and logos for everyone on the team',
-              'Remove a background on your own device; AI for new pictures, edits and upscaling',
-              'Videos from your clips and pictures, with music and captions from speech',
+              'One-click background removal, plus AI for new pictures, edits and upscaling',
+              'Videos from your clips and pictures, with music and automatic captions',
             ]}
           />
           <a href={`${DOCS}/dashboard/design-editor`} className={`mt-7 ${arrowLink} pointer-coarse:mt-4.5`}>
@@ -360,12 +392,10 @@ function Duo() {
         <article className="sq-reveal flex flex-col overflow-hidden rounded-3xl border border-border bg-card">
           <div className="p-7 sm:p-9">
             <Eyebrow>Share a preview</Eyebrow>
-            <h3 className="mt-3 text-2xl font-semibold tracking-tight text-balance">
-              Get the client’s OK before it goes out.
-            </h3>
+            <h3 className="mt-3 text-2xl font-semibold tracking-tight text-balance">Client approval in one link.</h3>
             <p className="mt-3 leading-relaxed text-muted-foreground">
-              Send a link that shows the post as each channel will. Anyone can comment on a word or the whole post, no
-              account needed, and you revoke the link when you’re done.
+              Send a link that shows the post exactly as each platform will. Clients comment right on the words: no
+              account, no email ping-pong, no “final_v3_FINAL.png”.
             </p>
           </div>
           <div className="mt-auto pl-7 sm:pl-9">
@@ -381,11 +411,11 @@ function Duo() {
           <div className="p-7 sm:p-9">
             <Eyebrow>Analytics</Eyebrow>
             <h3 className="mt-3 text-2xl font-semibold tracking-tight text-balance">
-              See what went out, and what worked.
+              Know what worked. Do more of it.
             </h3>
             <p className="mt-3 leading-relaxed text-muted-foreground">
-              Posts published, success rate, failures and their reasons, views and engagements per channel, and the
-              hours your posts do best.
+              Views and engagement per channel, what went out and what didn’t, and the hours your audience actually
+              shows up.
             </p>
           </div>
           <div className="mt-auto pl-7 sm:pl-9">
@@ -404,11 +434,11 @@ function Duo() {
 
 function Channels() {
   return (
-    <section id="channels" className="scroll-mt-16 border-y border-border bg-card/40">
+    <section id="channels" className="scroll-mt-16">
       <div className={`${wrap} py-20 sm:py-28`}>
-        <SectionHead eyebrow="Channels" title="Every platform your audience is on.">
-          Connect an account once, by signing in or pasting a token, and pick it on any post. Anything not on the list
-          goes through your own n8n workflow or script, on the same calendar.
+        <SectionHead eyebrow="Channels" title="Wherever your audience scrolls, you’re there.">
+          Connect each account once. From then on it’s one click on any post, from the big networks to Discord, Telegram
+          and your blog.
         </SectionHead>
         {/* Icons only; hovering one grows it into a card with the name, over its neighbours so the row never reflows.
             Touch screens can't hover: there every card shows its name. */}
@@ -437,58 +467,84 @@ function Channels() {
 
 const safety: [string, string][] = [
   [
-    'Writing is not publishing',
-    'A drafting agent gets permission to write and fills collections. Only your schedules, you, or a key you allow to publish put a word on your channels.',
+    'Nothing posts behind your back',
+    'AI can draft all day. Only you, your schedule, or someone you trust can publish.',
   ],
   [
-    'Credentials stay sealed',
-    'Platform logins are encrypted with a key that stays on the server Staqly runs on, and no API call ever returns them.',
+    'Your logins stay locked',
+    'Account connections are encrypted, and nobody, not even an API call, can read them back.',
   ],
-  [
-    'Every post on record',
-    'Who wrote it, when it was scheduled, which channel published it with which link, and why one failed.',
-  ],
-  [
-    'Scoped keys, signed webhooks',
-    'Each API key sees one workspace and only the permissions you gave it; your automations can verify every event.',
-  ],
+  ['Every post on record', 'Who wrote it, when it was scheduled, where it went, and why one didn’t.'],
+  ['Leave whenever you like', 'Open source to the last line. Take your data, or run Staqly on your own machine.'],
 ]
 
 function Trust() {
   return (
-    <section id="open-source" className={`${wrap} scroll-mt-16 py-20 sm:py-28`}>
-      <SectionHead eyebrow="Safe by design" title="Your accounts, your keys, your say.">
-        Nothing goes out that is not on your calendar, and your logins stay encrypted.
-      </SectionHead>
-      <dl className="mt-12 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-        {safety.map(([t, b]) => (
-          <div key={t} className="border-l-2 border-brand/60 pl-5">
-            <dt className="font-semibold tracking-tight">{t}</dt>
-            <dd className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{b}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="sq-reveal mt-16 grid gap-10 rounded-3xl border border-dashed border-border p-7 sm:p-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
-        <div>
-          <Eyebrow>Open source</Eyebrow>
-          <h3 className="mt-3 text-2xl font-semibold tracking-tight">AGPL-3.0, self-hostable, no lock-in.</h3>
-          <p className="mt-3 leading-relaxed text-muted-foreground">
-            The whole app is open source. Prefer your own machine? Run the free Community Edition: one binary or one
-            Docker container, no plan limits, your data on your disk.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
-            <a href={`${DOCS}/quickstart`} className={arrowLink}>
-              Community Edition quickstart <ArrowRight className="size-4" />
-            </a>
-            <a href={GITHUB} className={arrowLink}>
-              Source on GitHub <ArrowRight className="size-4" />
-            </a>
-          </div>
-        </div>
-        <TerminalCard
-          code={`$ ${INSTALL}
+    <section className="border-y border-border bg-card/40">
+      <div className={`${wrap} py-20 sm:py-28`}>
+        <SectionHead eyebrow="Safe by design" title="Your accounts. Your call.">
+          Handing your brand to an AI is a big deal. So Staqly is built to make “oops” impossible.
+        </SectionHead>
+        <dl className="mt-12 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          {safety.map(([t, b]) => (
+            <div key={t} className="border-l-2 border-brand/60 pl-5">
+              <dt className="font-semibold tracking-tight">{t}</dt>
+              <dd className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{b}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )
+}
+
+/** The developer pitch, kept off the top of the page: agents over MCP, the API, open source and self-hosting. */
+function Builders() {
+  return (
+    <section id="open-source" className="scroll-mt-16">
+      <div className={`${wrap} py-20 sm:py-28`}>
+        <SectionHead eyebrow="For builders" title="Bring your own agent. Or your own server.">
+          Staqly speaks MCP and REST, so Claude Code, Codex, Cursor or n8n can write into your calendar. And the whole
+          thing is open source.
+        </SectionHead>
+        <div className="mt-12 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+          <article className="sq-reveal flex flex-col rounded-3xl border border-border bg-card p-7 sm:p-9">
+            <Eyebrow>Your own agent</Eyebrow>
+            <h3 className="mt-3 text-2xl font-semibold tracking-tight text-balance">Connected in one line.</h3>
+            <p className="mt-3 leading-relaxed text-muted-foreground">
+              It writes posts, puts them on the calendar and refills a collection when a schedule runs dry. Let it write
+              but not publish, and nothing goes out you didn’t schedule.
+            </p>
+            <div className="min-w-0 text-left">
+              <ToolPreview agents />
+            </div>
+            <Link href="/agents" className={`mt-6 ${arrowLink} pointer-coarse:mt-3.5`}>
+              Connect your agent <ArrowRight className="size-4" />
+            </Link>
+          </article>
+          <article className="sq-reveal flex flex-col rounded-3xl border border-border bg-card p-7 sm:p-9">
+            <Eyebrow>Open source</Eyebrow>
+            <h3 className="mt-3 text-2xl font-semibold tracking-tight">AGPL-3.0, self-hostable, no lock-in.</h3>
+            <p className="mt-3 leading-relaxed text-muted-foreground">
+              Prefer your own machine? Run the free Community Edition: one binary or one Docker container, no plan
+              limits, your data on your disk.
+            </p>
+            <div className="mt-6 min-w-0">
+              <TerminalCard
+                code={`$ ${INSTALL}
 $ staqly service install   # runs in the background, starts with your computer`}
-        />
+              />
+            </div>
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+              <a href={`${DOCS}/quickstart`} className={arrowLink}>
+                Community Edition quickstart <ArrowRight className="size-4" />
+              </a>
+              <a href={GITHUB} className={arrowLink}>
+                Source on GitHub <ArrowRight className="size-4" />
+              </a>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
   )
@@ -534,8 +590,8 @@ function Faq() {
     <section id="faq" className="scroll-mt-16 border-t border-border bg-card/40">
       <div className={`${wrap} grid gap-12 py-20 sm:py-28 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-16`}>
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <SectionHead eyebrow="FAQ" title="Questions, answered.">
-            What people ask before they connect their first channel.
+          <SectionHead eyebrow="FAQ" title="Skeptical? Good.">
+            The questions people ask before they hand their socials to Staqly.
           </SectionHead>
           <ul className="mt-8 grid gap-2">
             {more.map(([label, href, what]) => (
@@ -640,13 +696,15 @@ export default function HomePage() {
       ))}
       <Hero />
       <ChannelStrip />
-      <Audiences />
-      <HowItWorks />
+      <Stats />
       <Ai />
+      <HowItWorks />
       <Create />
       <Duo />
+      <Audiences />
       <Channels />
       <Trust />
+      <Builders />
       <Explore />
       <Faq />
     </main>

@@ -7,8 +7,8 @@ import { DOCS, wrap } from '@/lib/site'
 import { allCases } from '@/lib/use-cases'
 
 export const metadata: Metadata = pageMeta(
-  'Use cases: a post scheduler for people and their agents',
-  'How people use staqly: an agent writes a week of posts and a schedule publishes one every morning, one post in every channel\u2019s length, publishing through n8n, feeding a schedule from your endpoint, alerts and the calendar on your phone.',
+  'Use cases: less copy-paste, more posting',
+  'How people use staqly: write once and post everywhere, run your calendar from your phone, get pinged when a post goes out, let an AI fill a week of posts, and reach channels nobody supports.',
   '/use-cases',
 )
 
@@ -19,12 +19,13 @@ export default function UseCasesPage() {
         eyebrow="Use cases"
         title={
           <>
-            What people use Staqly for. <span className="sq-gradient-text">Step by step.</span>
+            Less copy-paste. <span className="sq-gradient-text">More posting.</span>
           </>
         }
       >
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Six ways to stop copying posts around by hand, each with the exact setup and a recipe in the docs.
+          Six ways to get your posts out without the tab juggling, from solo creators to busy teams. Each one comes with
+          the exact setup.
         </p>
       </PageHero>
       <section aria-labelledby="all-cases" className={`${wrap} py-14 sm:py-20`}>
@@ -37,7 +38,7 @@ export default function UseCasesPage() {
         <div className={`${wrap} flex flex-col items-center py-16 text-center sm:py-20`}>
           <h2 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Not seeing your case?</h2>
           <p className="mt-4 max-w-xl text-muted-foreground">
-            The pattern is always the same: write, schedule, publish. The{' '}
+            The pattern is always the same: write, schedule, relax. The{' '}
             <a href={`${DOCS}/concepts`} className="font-medium text-foreground underline-offset-4 hover:underline">
               concepts guide
             </a>{' '}

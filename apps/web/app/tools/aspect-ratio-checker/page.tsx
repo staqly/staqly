@@ -27,11 +27,11 @@ export default function Page() {
             Free tools
           </Link>
         }
-        title="Will it fit? Check the shape before you post."
+        title="Cropped in the wrong place? See it before you post."
       >
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-          Drop a picture or video, or type its size, and see what every platform crops, from where, and the closest
-          shape that fits.
+          Drop a picture or video, or type its size. See what every platform crops, from where, and the closest shape
+          that fits.
         </p>
       </PageHero>
       <section className={`${wrap} py-10 sm:py-14`}>

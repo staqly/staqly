@@ -66,11 +66,11 @@ export default async function UseCasePage({ params }: Props) {
       <article className={`${wrap} grid gap-14 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]`}>
         <div className="space-y-12">
           <section>
-            <Eyebrow>The problem</Eyebrow>
+            <Eyebrow>The pain</Eyebrow>
             <p className="mt-3 text-lg leading-relaxed text-muted-foreground">{u.problem}</p>
           </section>
           <section>
-            <Eyebrow>How it runs</Eyebrow>
+            <Eyebrow>Under the hood</Eyebrow>
             <ol className="mt-4 space-y-4">
               {u.steps.map((st, i) => (
                 <Step key={st} n={i + 1}>
@@ -80,7 +80,7 @@ export default async function UseCasePage({ params }: Props) {
             </ol>
           </section>
           <section className="rounded-2xl border border-[color-mix(in_oklch,var(--brand)_30%,transparent)] bg-brand-soft/30 p-6">
-            <Eyebrow>Result</Eyebrow>
+            <Eyebrow>The relief</Eyebrow>
             <p className="mt-2 text-lg leading-relaxed text-pretty">{u.result}</p>
           </section>
         </div>

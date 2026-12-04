@@ -27,7 +27,7 @@ export function UseCaseCards({ items }: { items: UseCase[] }) {
             aria-hidden
             className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-medium text-muted-foreground transition-colors group-hover:text-brand-strong"
           >
-            See how it runs <ArrowRight className="size-3.5" />
+            See how it works <ArrowRight className="size-3.5" />
           </span>
         </div>
       ))}

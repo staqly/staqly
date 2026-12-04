@@ -27,11 +27,11 @@ export default function Page() {
             Free tools
           </Link>
         }
-        title="A panorama that keeps going when swiped."
+        title="One wide photo. A carousel people swipe to the end."
       >
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-          Turn a wide picture into carousel slides that join up edge to edge. See the cuts, swipe the preview, download
-          every slide in order.
+          Turn a wide picture into slides that join up edge to edge. Swipe the preview, then download every slide in
+          order.
         </p>
       </PageHero>
       <section className={`${wrap} py-10 sm:py-14`}>

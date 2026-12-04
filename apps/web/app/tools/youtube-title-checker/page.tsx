@@ -27,7 +27,7 @@ export default function Page() {
             Free tools
           </Link>
         }
-        title="See your title where people will."
+        title="Will your title get cut off? See it where people will."
       >
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
           Type a title and see where YouTube cuts it, on home, in search and beside other videos, with your thumbnail if

@@ -4,31 +4,31 @@ import { CURRENCY_NOTE, TRIAL_DAYS } from './plans'
 export const faqs: [string, string][] = [
   [
     'What is Staqly, in one sentence?',
-    'A social media scheduler: you (or your AI) write and design posts once, pick the channels and a time or a weekly rhythm, and Staqly publishes them to every platform you connected, retries failures and keeps the links.',
+    'Your AI social media manager: you (or the assistant) write and design a post once, pick the channels and a time or a weekly rhythm, and Staqly publishes it everywhere, retries when a platform hiccups and tells you how it went.',
   ],
   [
     'Which platforms can it publish to?',
     "X, LinkedIn, Instagram, Facebook, Threads, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Telegram, Discord, Slack, Reddit, WordPress, Medium and more, directly. Anything else goes through your own automation: an n8n workflow or a script that publishes the post and sends the link back. The composer knows each platform's limits and settings.",
   ],
   [
-    'Can I use it without an AI agent?',
-    'Yes. The dashboard has a composer, a calendar you drag posts around in, per-channel previews, a media library and design and video editors. The assistant and agents are optional.',
+    'I don’t want AI writing my posts. Is it still for me?',
+    'Absolutely. Write everything yourself: the composer, a drag-and-drop calendar, previews per platform, a media library and design and video editors all work without AI. The assistant is there when you want it.',
   ],
   [
-    'Does AI publish without me?',
-    'Only if you let it. The built-in assistant asks you to Allow every change. For your own agents, writing and publishing are separate permissions: a drafting agent fills collections, and only your schedules, you or a key with the publish permission put a post on your channels.',
+    'Will the AI post something embarrassing behind my back?',
+    'No. The built-in assistant shows every change with Allow and Deny before it happens. For your own agents, writing and publishing are separate permissions: a drafting agent fills collections, and only your schedules, you or a key with the publish permission put a post on your channels.',
   ],
   [
-    'What happens when a platform is down?',
-    'Publishing is a queued job. A failed channel retries on its own, the others are not held back, and you get an alert with the platform’s error and a Retry for that channel.',
+    'What if Instagram (or any platform) is down when my post is due?',
+    'Staqly retries that channel on its own, the other channels still go out, and you get an alert with the platform’s reason and a Retry button.',
   ],
   [
     'What does it cost?',
     `Plans are per user and start at 15 a month (12 billed yearly), tax included, ${CURRENCY_NOTE}; each plan sets how many channels, new posts a month, AI allowance and storage the workspace shares. Starter has a ${TRIAL_DAYS}-day free trial. The AI assistant, the editors, MCP and the API come with every plan.`,
   ],
   [
-    'What makes it different from other schedulers?',
-    'It is built for agents as much as for people: Claude Code, Codex or n8n write posts over MCP or REST, collections carry their own schedules, and when a collection runs dry the schedule asks your agent for more. It is also open source and runs on your own machine if you want.',
+    'Why Staqly and not the big names?',
+    'The AI assistant, the design and video editors and the API come with every plan, not as add-ons. It works with the AI you already use (Claude Code, Codex, n8n), keeps the posting rhythm and asks your agent for more when the queue runs dry. And it is open source: run it on your own machine if you want.',
   ],
   [
     'Can I host it myself?',

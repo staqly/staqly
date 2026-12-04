@@ -27,10 +27,11 @@ export default function Page() {
             Free tools
           </Link>
         }
-        title="Links to plain text, and back."
+        title="Keep the link. Lose the reach penalty."
       >
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-          Keep an address readable without making it a link, take links out of a post, or restore them.
+          Keep an address readable without making it a link, take links out of a post, or turn it back into one. Handy
+          on X.
         </p>
       </PageHero>
       <section className={`${wrap} py-10 sm:py-14`}>

@@ -27,11 +27,11 @@ export default function Page() {
             Free tools
           </Link>
         }
-        title="Best time to post, per platform and time zone."
+        title="Post when they’re actually scrolling."
       >
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-          Pick a platform and where your audience lives. The heatmap shows the hours that usually work best, moved into
-          your own time.
+          Pick a platform and where your audience lives. The heatmap shows the best hours, already moved into your own
+          time. Copy them as a posting schedule.
         </p>
       </PageHero>
       <section className={`${wrap} py-10 sm:py-14`}>

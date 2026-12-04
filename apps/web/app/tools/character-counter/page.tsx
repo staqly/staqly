@@ -27,10 +27,11 @@ export default function Page() {
             Free tools
           </Link>
         }
-        title="One caption, every platform's limit."
+        title="Will it get cut off? Know in 2 seconds."
       >
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-          Paste your post and see at a glance where it fits and where it needs a shorter version.
+          Paste your post and see at a glance where it fits and where it needs a shorter version. Every platform, one
+          screen.
         </p>
       </PageHero>
       <section className={`${wrap} py-10 sm:py-14`}>
