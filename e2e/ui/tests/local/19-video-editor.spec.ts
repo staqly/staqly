@@ -100,6 +100,10 @@ test.describe('the video and sound editor', () => {
     await page.reload()
     await expect(timeline.getByRole('option', { name: /Caption: Your words here/ })).toBeVisible({ timeout: 30_000 })
 
+    await page.evaluate(() => Object.defineProperty(window, 'AudioEncoder', { configurable: true, value: undefined }))
+    await page.getByRole('button', { name: 'Download' }).click()
+    await expect(page.getByText(/This browser cannot export video with sound/)).toBeVisible()
+
     // The sound alone in the sound editor: cut in two at one second.
     const sounds = await (await page.request.get(`/api/v1/media?limit=100&kind=audio&q=tone-${stamp}`)).json()
 
