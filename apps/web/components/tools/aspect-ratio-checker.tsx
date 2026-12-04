@@ -351,7 +351,7 @@ export function AspectRatioChecker() {
                     <ProviderTile
                       id={p.provider}
                       name={p.name}
-                      colorway="dark"
+
                       className="size-7 shrink-0 rounded-lg"
                     />
                     <div className="min-w-0">

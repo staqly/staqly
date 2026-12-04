@@ -2,11 +2,11 @@ import { ArrowRight, ChevronDown, Heart } from 'lucide-react'
 import { Fragment } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 
-import { Logo, LogoMark } from './logo'
+import { Logo, LogoMark, type LogoColorway } from './logo'
 import { TOOLS } from './tools'
 
 // The site footer of staqly.ai and the docs (docs.staqly.ai): the logo and a line about staqly, link columns, and a
-// bottom bar. Dark only, like both sites. Each site passes its own link component (next/link) and the bases of the
+// bottom bar. The docs are dark only; the landing page is light and passes colorway 'theme'. Each site passes its own link component (next/link) and the bases of the
 // two sites, so its own pages stay relative and the other site's are absolute.
 
 export const GITHUB = 'https://github.com/staqly/staqly'
@@ -22,6 +22,8 @@ export type SiteFooterProps = {
   basePath?: string
   /** The site's link component (next/link); a plain <a> by default. */
   link?: ComponentType<LinkProps>
+  /** The logo artwork: 'dark' for the dark-only docs (default), 'theme' for the light landing page. */
+  colorway?: LogoColorway
 }
 
 // A link is [label, href], or [label, links] for a label followed by several links on one line ("SDKs: TypeScript &
@@ -100,7 +102,7 @@ const linkClass =
 
 const wrap = 'mx-auto w-full max-w-6xl px-5 sm:px-8'
 
-export function SiteFooter({ web, docs, basePath, link: Link = A }: SiteFooterProps) {
+export function SiteFooter({ web, docs, basePath, link: Link = A, colorway = 'dark' }: SiteFooterProps) {
   const cols = columns(web, docs)
 
   return (
@@ -108,7 +110,7 @@ export function SiteFooter({ web, docs, basePath, link: Link = A }: SiteFooterPr
       <div className={`${wrap} grid gap-10 py-12 sm:grid-cols-2 sm:py-16 lg:grid-cols-[1.4fr_repeat(4,1fr)]`}>
         <div className="max-w-xs sm:col-span-2 lg:col-span-1">
           <Link href={web || '/'} aria-label="Staqly home" className="inline-flex min-h-10 items-center">
-            <Logo basePath={basePath} colorway="dark" wordmarkClassName="text-[18px]" />
+            <Logo basePath={basePath} colorway={colorway} wordmarkClassName="text-[18px]" />
           </Link>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             The post scheduler for people and their AI agents: write once, schedule it, and publish to every platform
@@ -148,7 +150,7 @@ export function SiteFooter({ web, docs, basePath, link: Link = A }: SiteFooterPr
           className={`${wrap} flex flex-col items-center gap-2 py-6 text-sm text-muted-foreground sm:flex-row sm:justify-between`}
         >
           <p className="inline-flex items-center gap-2 text-foreground">
-            <LogoMark className="size-5" basePath={basePath} colorway="dark" /> © 2026 Staqly. All rights reserved.
+            <LogoMark className="size-5" basePath={basePath} colorway={colorway} /> © 2026 Staqly. All rights reserved.
           </p>
           <p className="inline-flex items-center gap-1.5">
             Hosted cloud + open source

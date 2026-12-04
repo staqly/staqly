@@ -1,4 +1,3 @@
-import { HeroDemo } from '@staqly/brand/hero-demo'
 import { ProviderTile } from '@staqly/brand/providers'
 import { ArrowRight, Check, Plus, Sparkles } from 'lucide-react'
 import type { Metadata } from 'next'
@@ -6,8 +5,9 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { Rotator } from '@/components/rotator'
-import { PhoneShot, Shot } from '@/components/shot'
+import { Shot } from '@/components/shot'
 import { Eyebrow, SectionHead, TrialNote } from '@/components/site'
+import { HeroStage, PostWall } from '@/components/social'
 import { TerminalCard } from '@/components/terminal'
 import { ToolPreview } from '@/components/tool-preview'
 import { ToolCards } from '@/components/tools/tool-cards'
@@ -37,52 +37,33 @@ const ROTATING = ['Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Threads', 'X']
 function Hero() {
   return (
     <section className="relative isolate overflow-hidden">
+      <div aria-hidden className="sq-pastel-bg absolute inset-0 -z-10" />
       <div aria-hidden className="sq-grid-bg absolute inset-0 -z-10" />
       <div
-        aria-hidden
-        className="sq-glow absolute -top-48 left-1/2 -z-10 h-[34rem] w-[min(64rem,160vw)] -translate-x-1/2"
-      />
-      <div className={`${wrap} flex flex-col items-center pt-14 text-center sm:pt-20`}>
-        <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur">
-          <Sparkles className="size-3.5 shrink-0 text-brand" /> Your AI social media manager
-        </p>
-        <h1 className="mt-7 max-w-4xl text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.05em] text-balance sm:text-6xl lg:text-[4.6rem]">
-          Your social media on autopilot. <span className="sq-gradient-text">You just approve.</span>
-        </h1>
-        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl">
-          Tell Staqly what’s coming up. It writes the posts, makes the pictures and videos, and publishes them on{' '}
-          <Rotator words={ROTATING} /> at the right time. Nothing goes out without your OK.
-        </p>
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <a href={SIGNUP} className={`${btnPrimary} h-12 px-6 text-base`}>
-            Start free trial <ArrowRight className="size-4" />
-          </a>
-          <Link href="/#ai" className={`${btnSecondary} h-12 px-6 text-base`}>
-            Meet the assistant
-          </Link>
+        className={`${wrapWide} grid items-center gap-6 pt-12 pb-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-4 lg:pt-14 lg:pb-12`}
+      >
+        <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+          <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur">
+            <Sparkles className="size-3.5 shrink-0 text-violet-600" /> Your AI social media manager
+          </p>
+          <h1 className="mt-6 max-w-3xl text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.05em] text-balance sm:text-6xl lg:text-[4.1rem]">
+            Your social media on autopilot. <span className="sq-gradient-text">You just approve.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
+            Tell Staqly what’s coming up. It writes the posts, makes the pictures and videos, and publishes them on{' '}
+            <Rotator words={ROTATING} /> at the right time. Nothing goes out without your OK.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
+            <a href={SIGNUP} className={`${btnPrimary} h-12 px-6 text-base`}>
+              Start free trial <ArrowRight className="size-4" />
+            </a>
+            <Link href="/#ai" className={`${btnSecondary} h-12 px-6 text-base`}>
+              Meet the assistant
+            </Link>
+          </div>
+          <TrialNote className="mt-5" />
         </div>
-        <TrialNote className="mt-5" />
-      </div>
-
-      {/* The product: the real calendar, with the loop (an agent writes, the schedule publishes) and the phone
-          floating over it. Phones get the loop alone; a whole dashboard would be too small to read there. */}
-      <div className={`${wrapWide} relative mt-14 pb-16 sm:mt-20 sm:pb-24`}>
-        <div aria-hidden className="sq-halo absolute inset-x-0 -top-10 bottom-0 -z-10" />
-        <div className="hidden sm:block lg:mr-40 lg:ml-24">
-          <Shot
-            name="calendar"
-            eager
-            from="40rem"
-            alt="The staqly calendar, week view: a tip at 09:00 every weekday on Threads, X and LinkedIn, a product launch on Monday at 13:00 and a live Q&A on Wednesday at 17:00"
-            sizes="(min-width: 80rem) 960px, (min-width: 64rem) calc(100vw - 20rem), calc(100vw - 4rem)"
-          />
-        </div>
-        <div className="mx-auto max-w-md sm:absolute sm:right-8 sm:-bottom-2 sm:w-[25rem] lg:right-8 lg:bottom-6 xl:right-[max(2rem,calc(50%-38rem))]">
-          <HeroDemo colorway="dark" />
-        </div>
-        <div className="absolute bottom-10 left-8 hidden w-44 lg:block xl:left-[max(2rem,calc(50%-38rem))]">
-          <PhoneShot sizes="164px" className="sq-float" />
-        </div>
+        <HeroStage />
       </div>
     </section>
   )
@@ -92,7 +73,7 @@ function ChannelStrip() {
   const tiles = CHANNELS.filter(([id]) => id !== 'custom')
 
   return (
-    <section aria-labelledby="strip" className="border-y border-border bg-card/40 py-8">
+    <section aria-labelledby="strip" className="border-y border-border bg-card py-8">
       <p id="strip" className="px-5 text-center text-sm text-balance text-muted-foreground">
         One post. Every platform your audience scrolls.
       </p>
@@ -102,9 +83,9 @@ function ChannelStrip() {
             <li
               key={`${id}-${i}`}
               aria-hidden={i >= tiles.length || undefined}
-              className="flex h-12 items-center gap-2.5 rounded-xl border border-border bg-background px-3.5 text-sm font-medium whitespace-nowrap"
+              className="flex h-12 items-center gap-2.5 rounded-full border border-border bg-background px-4 text-sm font-medium whitespace-nowrap"
             >
-              <ProviderTile id={id} name={name} colorway="dark" className="size-7 shrink-0 rounded-md" />
+              <ProviderTile id={id} name={name} className="size-6 shrink-0" />
               {name}
             </li>
           ))}
@@ -114,22 +95,22 @@ function ChannelStrip() {
   )
 }
 
-const stats: { to?: number; text?: string; label: string }[] = [
-  { to: CHANNELS.length - 1, label: 'platforms from one calendar' },
-  { to: 1, label: 'post written, every channel covered' },
-  { text: 'Allow', label: 'on every change the AI wants to make' },
-  { text: 'Free', label: 'to run on your own machine: it’s open source' },
+const stats: { to?: number; text?: string; label: string; tile: string }[] = [
+  { to: CHANNELS.length - 1, label: 'platforms from one calendar', tile: 'bg-mint' },
+  { to: 1, label: 'post written, every channel covered', tile: 'bg-lavender' },
+  { text: 'Allow', label: 'on every change the AI wants to make', tile: 'bg-peach' },
+  { text: 'Free', label: 'to run on your own machine: it’s open source', tile: 'bg-sky' },
 ]
 
 /** Facts, not testimonials: what you get, counted. */
 function Stats() {
   return (
     <section aria-label="Staqly in numbers" className={`${wrap} py-14 sm:py-20`}>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="sq-reveal border-l-2 border-brand/60 pl-5">
+          <div key={s.label} className={`sq-reveal rounded-3xl p-5 sm:p-7 ${s.tile}`}>
             <dt className="sr-only">{s.label}</dt>
-            <dd className="sq-gradient-text text-5xl font-semibold tracking-[-0.04em] tabular-nums sm:text-6xl">
+            <dd className="text-5xl font-semibold tracking-[-0.04em] tabular-nums sm:text-6xl">
               {s.text ?? (
                 <>
                   <span className="sr-only">{s.to}</span>
@@ -137,7 +118,7 @@ function Stats() {
                 </>
               )}
             </dd>
-            <dd aria-hidden className="mt-2 text-sm leading-snug text-pretty text-muted-foreground">
+            <dd aria-hidden className="mt-2 text-sm leading-snug text-pretty text-foreground/70">
               {s.label}
             </dd>
           </div>
@@ -147,160 +128,57 @@ function Stats() {
   )
 }
 
-const audiences: { who: string; title: string; body: string }[] = [
-  {
-    who: 'Creators',
-    title: 'Post every day. Without living in five apps.',
-    body: 'Batch the week’s reels and captions on Sunday. Staqly sends one out every evening at 18:00, on Instagram, TikTok and Threads at once.',
-  },
-  {
-    who: 'Agencies and small teams',
-    title: 'Every client. Every account. One calendar.',
-    body: 'A space per brand, teammates with their own roles, and a preview link clients can comment on, without an account.',
-  },
-  {
-    who: 'Founders',
-    title: 'No social media manager? Now you have one.',
-    body: 'Ask the assistant for a week of launch posts. Read them over coffee, tap Allow, and get back to building.',
-  },
+const drafts: [string, string[], string][] = [
+  ['Mon 09:00', ['instagram', 'tiktok'], 'Sneak peek: something new lands Wednesday 👀'],
+  ['Wed 09:00', ['instagram', 'linkedin', 'x'], 'It’s here. Meet the autumn collection 🍂'],
+  ['Fri 17:00', ['instagram', 'threads'], 'Last call: launch week ends Sunday ⏳'],
 ]
 
-function Audiences() {
+/** The assistant answering a request, drawn in HTML: drafts, then the Allow card. */
+function ChatMock() {
   return (
-    <section className="border-y border-border bg-card/40">
-      <div className={`${wrap} py-20 sm:py-28`}>
-        <SectionHead eyebrow="Who it’s for" title="For people who post more than they have time for." />
-        <div className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-          {audiences.map((a, i) => (
-            <div key={a.who} className="sq-reveal border-t-2 border-brand/70 pt-6">
-              <p className="font-mono text-xs tracking-wider text-brand-strong uppercase">
-                0{i + 1} · {a.who}
-              </p>
-              <h3 className="mt-3 text-xl leading-snug font-semibold tracking-tight text-balance">{a.title}</h3>
-              <p className="mt-3 leading-relaxed text-muted-foreground">{a.body}</p>
-            </div>
-          ))}
+    <figure className="min-w-0 rounded-3xl border border-border bg-card p-4 shadow-[0_30px_70px_-30px_rgb(60_40_120/0.3)] sm:p-6">
+      <figcaption className="sr-only">
+        An example chat: asked for three launch posts, the assistant drafts them for Monday, Wednesday and Friday and
+        waits for Allow before scheduling.
+      </figcaption>
+      <div aria-hidden>
+        <div className="flex items-center gap-2 border-b border-border pb-3 text-sm font-semibold">
+          <span className="flex size-7 items-center justify-center rounded-full bg-lavender">
+            <Sparkles className="size-4 text-violet-600" />
+          </span>
+          Assistant
         </div>
-      </div>
-    </section>
-  )
-}
-
-function Bullets({ items }: { items: ReactNode[] }) {
-  return (
-    <ul className="mt-6 space-y-3">
-      {items.map((b, i) => (
-        <li key={i} className="flex gap-3 text-[15px] leading-relaxed">
-          <Check className="mt-1 size-4 shrink-0 text-brand" /> <span>{b}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function Chip({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center rounded-full border border-border bg-card px-3 py-1 font-mono text-xs text-muted-foreground">
-      {children}
-    </span>
-  )
-}
-
-const steps: { title: string; body: string; bullets: ReactNode[]; chips?: string[]; shot: ReactNode }[] = [
-  {
-    title: 'Write it once. Fit it everywhere.',
-    body: 'One text for every channel, or let the assistant draft it. Shorten it for X, add a title for YouTube, and a check before publishing catches anything a platform would refuse. No more “why did this get cut off?”.',
-    bullets: [
-      'Pictures, videos and a thread of comments under the post',
-      'Design and Video right under the text, for the visual',
-      'Tags that become hashtags where the platform has none',
-    ],
-    shot: (
-      <Shot
-        name="composer"
-        alt="The post composer: a title, four channels (Bluesky, a newsletter, LinkedIn and X) with a tab each for its own text, the shared text with a 145/300 counter, and Upload, From library, Design and Video under it"
-        sizes="(min-width: 64rem) 640px, calc(100vw - 2.5rem)"
-        crop="aspect-[1060/715] object-top"
-      />
-    ),
-  },
-  {
-    title: 'Set the rhythm. Forget the alarm.',
-    body: 'Drop a post on a day, or set a pace once: every weekday at 09:00, every evening at 18:00. Staqly picks the next waiting post each time. Plans changed? Drag it, from your desk or your phone.',
-    bullets: [
-      'Day, week, month and list views, in your time zone',
-      'Schedules per collection that survive daylight saving',
-      'Repeat a post every week or every month',
-    ],
-    chips: ['Weekdays at 09:00', 'next waiting post', 'LinkedIn · X · Threads'],
-    shot: (
-      <>
-        <Shot
-          name="calendar-week"
-          alt="The calendar's week view with a scheduled tip at 09:00 every weekday and two product posts"
-          sizes="(min-width: 64rem) 640px, calc(100vw - 2.5rem)"
-          className="hidden sm:block"
-        />
-        <PhoneShot sizes="228px" className="mx-auto w-60 sm:hidden" />
-      </>
-    ),
-  },
-  {
-    title: 'It goes out. You get on with your day.',
-    body: 'At its time every channel publishes on its own. If a platform says no, Staqly retries, tells you why, and the other channels still go out. You find out from a ping, not from an angry client.',
-    bullets: [
-      'Failed channels retry on their own first',
-      'Alerts on Telegram, Slack, Discord, ntfy or email',
-      'The full history of every post: who wrote it, where it went',
-    ],
-    shot: (
-      <Shot
-        name="posts"
-        alt="A collection of posts: 8 scheduled, 4 drafts, 20 published and 2 failed, the failed ones under Needs attention, the upcoming ones with their channels and times"
-        sizes="(min-width: 64rem) 640px, calc(100vw - 2.5rem)"
-        crop="aspect-[1060/620] object-top"
-      />
-    ),
-  },
-]
-
-function HowItWorks() {
-  return (
-    <section id="how" className="scroll-mt-16">
-      <div className={`${wrap} py-20 sm:py-28`}>
-        <SectionHead eyebrow="How it works" title="From idea to everywhere in three steps." center>
-          No pasting the same post into five apps. No alarm for 9 am. This is the real app, not a mockup.
-        </SectionHead>
-        <ol className="mt-16 space-y-20 sm:mt-20 sm:space-y-28">
-          {steps.map((s, i) => (
-            <li
-              key={s.title}
-              className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14"
-            >
-              <div className={i % 2 ? 'lg:order-2' : ''}>
-                <span className="sq-gradient-text font-mono text-5xl font-semibold tracking-tight">0{i + 1}</span>
-                <h3 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-balance">{s.title}</h3>
-                <p className="mt-4 text-lg leading-relaxed text-pretty text-muted-foreground">{s.body}</p>
-                {s.chips && (
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {s.chips.map((c) => (
-                      <Chip key={c}>{c}</Chip>
-                    ))}
-                  </div>
-                )}
-                <Bullets items={s.bullets} />
-              </div>
-              <div className={`sq-reveal min-w-0 ${i % 2 ? 'lg:order-1' : ''}`}>{s.shot}</div>
+        <p className="mt-4 ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-foreground px-4 py-2.5 text-sm text-background">
+          Write three posts for next week’s launch and schedule them
+        </p>
+        <p className="mt-4 max-w-[90%] text-sm text-muted-foreground">Here are three drafts, spread over the week:</p>
+        <ul className="mt-3 grid min-w-0 grid-cols-1 gap-2">
+          {drafts.map(([when, channels, text]) => (
+            <li key={when} className="flex items-center gap-3 rounded-2xl border border-border bg-background p-3">
+              <span className="shrink-0 rounded-lg bg-mint px-2 py-1 font-mono text-[11px] font-semibold">{when}</span>
+              <span className="min-w-0 flex-1 truncate text-sm">{text}</span>
+              <span className="hidden shrink-0 gap-1 sm:flex">
+                {channels.map((c) => (
+                  <ProviderTile key={c} id={c} className="size-5 rounded-full bg-card ring-2 ring-card" />
+                ))}
+              </span>
             </li>
           ))}
-        </ol>
+        </ul>
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-lavender/60 p-3.5">
+          <span className="text-sm font-medium">Schedule 3 posts on 5 channels?</span>
+          <span className="ml-auto flex gap-2">
+            <span className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold">Deny</span>
+            <span className="rounded-lg bg-foreground px-3 py-1.5 text-xs font-semibold text-background">Allow</span>
+          </span>
+        </div>
       </div>
-    </section>
+    </figure>
   )
 }
 
 const prompts = [
-  'Write three posts for next week’s launch and schedule them',
   'Post a tip every weekday at 09:00 on LinkedIn and X',
   'Make a 9:16 video of our new product for TikTok',
   'Which posts failed this week, and why?',
@@ -308,7 +186,10 @@ const prompts = [
 
 function Ai() {
   return (
-    <section id="ai" className="scroll-mt-16 border-y border-border bg-card/40">
+    <section
+      id="ai"
+      className="scroll-mt-16 bg-[linear-gradient(180deg,transparent,var(--lavender)_30%,var(--lavender)_70%,transparent)]"
+    >
       <div className={`${wrap} grid items-center gap-12 py-20 sm:py-28 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]`}>
         <div>
           <SectionHead
@@ -322,29 +203,187 @@ function Ai() {
             The assistant writes the posts, makes the pictures and videos, fills the calendar and tells you what failed.
             Every change waits for your Allow, so it never posts behind your back.
           </SectionHead>
-          <ul className="mt-8 grid gap-2.5">
+          <p className="mt-8 text-sm font-semibold text-muted-foreground">Or try:</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
             {prompts.map((p) => (
-              <li
-                key={p}
-                className="sq-reveal flex items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3 text-[15px]"
-              >
-                <Sparkles className="size-4 shrink-0 text-brand" />
-                <span>“{p}”</span>
+              <li key={p} className="rounded-full border border-border bg-card px-3.5 py-2 text-sm">
+                “{p}”
               </li>
             ))}
           </ul>
-          <p className="mt-5 inline-flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            Then:
-            <span className="rounded-lg bg-brand px-2.5 py-1 text-xs font-semibold text-background">Allow</span>
-            <span className="rounded-lg border border-border px-2.5 py-1 text-xs font-semibold">Deny</span>
-            Your call, every time.
-          </p>
         </div>
         <div className="sq-reveal min-w-0">
+          <ChatMock />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Tile({
+  className = '',
+  title,
+  body,
+  children,
+}: {
+  className?: string
+  title: string
+  body: string
+  children: ReactNode
+}) {
+  return (
+    <article className={`sq-reveal flex flex-col overflow-hidden rounded-3xl p-6 sm:p-8 ${className}`}>
+      <h3 className="text-2xl font-semibold tracking-tight text-balance">{title}</h3>
+      <p className="mt-2 max-w-md leading-relaxed text-foreground/70">{body}</p>
+      <div aria-hidden className="mt-6 flex flex-1 items-end">
+        {children}
+      </div>
+    </article>
+  )
+}
+
+function Counter({ id, name, used, max }: { id: string; name: string; used: number; max: number }) {
+  const share = Math.min(1, used / max)
+
+  return (
+    <li className="flex items-center gap-2.5 text-xs">
+      <ProviderTile id={id} name={name} className="size-5" />
+      <span className="w-16 font-medium">{name}</span>
+      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/10">
+        <span
+          className={`block h-full rounded-full ${share > 0.85 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+          style={{ width: `${share * 100}%` }}
+        />
+      </span>
+      <span className="w-16 text-right font-mono text-muted-foreground tabular-nums">
+        {used}/{max.toLocaleString('en')}
+      </span>
+    </li>
+  )
+}
+
+/** What Staqly does, as pastel tiles with a small drawing each (the "how it works"). */
+function Bento() {
+  const week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+  return (
+    <section id="how" className={`${wrap} scroll-mt-16 py-20 sm:py-28`}>
+      <SectionHead eyebrow="How it works" title="Everything between “idea” and “posted”." center>
+        No pasting the same post into five apps. No alarm for 9 am. No “did that go out?”.
+      </SectionHead>
+      <div className="mt-14 grid gap-4 lg:grid-cols-3">
+        <Tile
+          className="bg-mint lg:col-span-2"
+          title="Write it once. Fit it everywhere."
+          body="One text for every channel, or let the assistant draft it. A check before publishing catches anything a platform would cut off or refuse."
+        >
+          <div className="w-full rounded-2xl bg-card p-4">
+            <p className="text-sm">Our autumn collection is here 🍂 Cosy knits, warm tones and a little surprise…</p>
+            <ul className="mt-4 grid gap-2.5">
+              <Counter id="x" name="X" used={262} max={280} />
+              <Counter id="linkedin" name="LinkedIn" used={262} max={3000} />
+              <Counter id="instagram" name="Instagram" used={262} max={2200} />
+            </ul>
+          </div>
+        </Tile>
+        <Tile
+          className="bg-lavender"
+          title="Set the rhythm."
+          body="Every weekday at 09:00, every evening at 18:00. Staqly picks the next post each time."
+        >
+          <div className="grid w-full grid-cols-7 gap-1.5">
+            {week.map((d, i) => (
+              <div key={d} className="flex flex-col items-center gap-1.5 rounded-xl bg-card py-2.5 text-[11px]">
+                <span className="text-muted-foreground">{d}</span>
+                <span className={`size-2.5 rounded-full ${i < 5 ? 'bg-violet-500' : 'bg-foreground/10'}`} />
+              </div>
+            ))}
+          </div>
+        </Tile>
+        <Tile
+          className="bg-peach"
+          title="Scroll-stopping visuals."
+          body="Templates, your brand kit, AI pictures and a video editor, right next to the post."
+        >
+          <div className="grid w-full grid-cols-3 gap-2">
+            {[
+              ['bg-[linear-gradient(160deg,var(--rose),var(--lavender))]', 'Big news'],
+              ['bg-[linear-gradient(160deg,var(--butter),var(--mint))]', '5 tips'],
+              ['bg-[linear-gradient(160deg,var(--sky),var(--lavender))]', 'Quote'],
+            ].map(([bg, t]) => (
+              <div key={t} className={`flex aspect-[4/5] items-end rounded-xl p-2 text-xs font-semibold ${bg}`}>
+                {t}
+              </div>
+            ))}
+          </div>
+        </Tile>
+        <Tile
+          className="bg-sky lg:col-span-2"
+          title="Client approval in one link."
+          body="Send a link that shows the post exactly as each platform will. Clients comment right on the words: no account, no email ping-pong."
+        >
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex-1 rounded-2xl bg-card p-4 text-sm">
+              Meet our new <mark className="rounded bg-butter px-0.5">autumn collection</mark>, made to be worn all
+              season.
+            </div>
+            <div className="rounded-2xl rounded-bl-md bg-card p-3 text-xs sm:w-56">
+              <p className="font-semibold">Client</p>
+              <p className="mt-1 text-muted-foreground">Love it! Can we say “fall” for the US accounts?</p>
+              <p className="mt-2 inline-flex items-center gap-1 font-semibold text-emerald-700">
+                <Check className="size-3.5" /> Approved
+              </p>
+            </div>
+          </div>
+        </Tile>
+        <Tile
+          className="bg-butter"
+          title="Know what worked."
+          body="Views and engagement per channel, and the hours your audience shows up."
+        >
+          <div className="flex h-24 w-full items-end gap-2">
+            {[35, 55, 40, 80, 60, 95, 70].map((h, i) => (
+              <span key={i} className="flex-1 rounded-t-lg bg-amber-400/80" style={{ height: `${h}%` }} />
+            ))}
+          </div>
+        </Tile>
+        <Tile
+          className="bg-rose lg:col-span-2"
+          title="It goes out. You get on with your day."
+          body="Every channel publishes on its own. If a platform hiccups, Staqly retries, tells you why, and the others still go out."
+        >
+          <div className="grid w-full gap-2 sm:grid-cols-2">
+            <div className="flex items-center gap-2.5 rounded-2xl bg-card p-3 text-sm">
+              <ProviderTile id="instagram" className="size-6" />
+              <span className="flex-1">Instagram was busy. Retried.</span>
+              <Check className="size-4 text-emerald-600" />
+            </div>
+            <div className="flex items-center gap-2.5 rounded-2xl bg-card p-3 text-sm">
+              <ProviderTile id="linkedin" className="size-6" />
+              <span className="flex-1">Published at 09:00</span>
+              <Check className="size-4 text-emerald-600" />
+            </div>
+          </div>
+        </Tile>
+      </div>
+    </section>
+  )
+}
+
+/** The real dashboard, so the drawings above are not all there is. */
+function RealApp() {
+  return (
+    <section className="relative isolate overflow-hidden">
+      <div aria-hidden className="sq-pastel-bg absolute inset-0 -z-10 opacity-70" />
+      <div className={`${wrap} py-20 sm:py-28`}>
+        <SectionHead eyebrow="The real thing" title="One calendar for every channel." center>
+          Drag posts around, from your desk or your phone. This is the actual app, not a mockup.
+        </SectionHead>
+        <div className="sq-reveal mt-12">
           <Shot
-            name="assistant"
-            alt="The AI Assistant panel beside the dashboard with suggestions such as 'Which days next week have nothing scheduled?' and 'Draft three posts to fill the empty days'"
-            sizes="(min-width: 64rem) 620px, calc(100vw - 2.5rem)"
+            name="calendar"
+            alt="The staqly calendar, week view: a tip at 09:00 every weekday on Threads, X and LinkedIn, a product launch on Monday at 13:00 and a live Q&A on Wednesday at 17:00"
+            sizes="(min-width: 72rem) 1088px, calc(100vw - 2.5rem)"
           />
         </div>
       </div>
@@ -352,81 +391,62 @@ function Ai() {
   )
 }
 
-function Create() {
+function Posts() {
   return (
-    <section className="border-y border-border bg-card/40">
-      <div className={`${wrap} grid items-center gap-12 py-20 sm:py-28 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]`}>
-        <div>
-          <SectionHead eyebrow="Create" title="Scroll-stopping visuals. No design degree.">
-            Templates, your brand kit, AI pictures and a video editor, right next to the post. Make it, drop it in,
-            schedule it. No exporting, no extra tab.
-          </SectionHead>
-          <Bullets
-            items={[
-              'Templates for quotes, announcements, carousels and thumbnails, in a size for every channel',
-              'Your brand kit: colours, fonts and logos for everyone on the team',
-              'One-click background removal, plus AI for new pictures, edits and upscaling',
-              'Videos from your clips and pictures, with music and automatic captions',
-            ]}
-          />
-          <a href={`${DOCS}/dashboard/design-editor`} className={`mt-7 ${arrowLink} pointer-coarse:mt-4.5`}>
-            See the editors <ArrowRight className="size-4" />
-          </a>
-        </div>
-        <div className="sq-reveal min-w-0">
-          <Shot
-            name="design-editor"
-            alt="The design editor with the template list on the left and a 'Big news' announcement on the page"
-            sizes="(min-width: 64rem) 660px, calc(100vw - 2.5rem)"
-          />
-        </div>
+    <section className="py-20 sm:py-28">
+      <div className={wrap}>
+        <SectionHead eyebrow="Made for the feed" title="What will you post this week?" center>
+          Reels, carousels, threads and launch posts, each in the shape its platform loves.
+        </SectionHead>
+      </div>
+      <div className="mt-12">
+        <PostWall />
       </div>
     </section>
   )
 }
 
-function Duo() {
+const audiences: { who: string; title: string; body: string; emoji: string; tile: string }[] = [
+  {
+    who: 'Creators',
+    emoji: '🎬',
+    tile: 'bg-peach',
+    title: 'Post every day. Without living in five apps.',
+    body: 'Batch the week’s reels and captions on Sunday. Staqly sends one out every evening at 18:00, on Instagram, TikTok and Threads at once.',
+  },
+  {
+    who: 'Agencies and small teams',
+    emoji: '🤝',
+    tile: 'bg-sky',
+    title: 'Every client. Every account. One calendar.',
+    body: 'A space per brand, teammates with their own roles, and a preview link clients can comment on, without an account.',
+  },
+  {
+    who: 'Founders',
+    emoji: '🚀',
+    tile: 'bg-lavender',
+    title: 'No social media manager? Now you have one.',
+    body: 'Ask the assistant for a week of launch posts. Read them over coffee, tap Allow, and get back to building.',
+  },
+]
+
+function Audiences() {
   return (
-    <section className={`${wrap} py-20 sm:py-28`}>
-      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-        <article className="sq-reveal flex flex-col overflow-hidden rounded-3xl border border-border bg-card">
-          <div className="p-7 sm:p-9">
-            <Eyebrow>Share a preview</Eyebrow>
-            <h3 className="mt-3 text-2xl font-semibold tracking-tight text-balance">Client approval in one link.</h3>
-            <p className="mt-3 leading-relaxed text-muted-foreground">
-              Send a link that shows the post exactly as each platform will. Clients comment right on the words: no
-              account, no email ping-pong, no “final_v3_FINAL.png”.
-            </p>
-          </div>
-          <div className="mt-auto pl-7 sm:pl-9">
-            <Shot
-              name="preview-link"
-              alt="A shared preview: the post as Bluesky, X, LinkedIn and a newsletter will show it, with a client's comment on the words '120 new components'"
-              sizes="(min-width: 64rem) 540px, calc(100vw - 4rem)"
-              className="max-h-96 rounded-r-none rounded-b-none border-r-0 border-b-0 sm:rounded-r-none sm:rounded-b-none"
-            />
-          </div>
-        </article>
-        <article className="sq-reveal flex flex-col overflow-hidden rounded-3xl border border-border bg-card">
-          <div className="p-7 sm:p-9">
-            <Eyebrow>Analytics</Eyebrow>
-            <h3 className="mt-3 text-2xl font-semibold tracking-tight text-balance">
-              Know what worked. Do more of it.
-            </h3>
-            <p className="mt-3 leading-relaxed text-muted-foreground">
-              Views and engagement per channel, what went out and what didn’t, and the hours your audience actually
-              shows up.
-            </p>
-          </div>
-          <div className="mt-auto pl-7 sm:pl-9">
-            <Shot
-              name="analytics"
-              alt="Analytics for 30 days: 21 posts published, 96.8% success rate, 2 failures, 16 upcoming, a chart of published and failed per day and a table per channel"
-              sizes="(min-width: 64rem) 540px, calc(100vw - 4rem)"
-              className="max-h-96 rounded-r-none rounded-b-none border-r-0 border-b-0 sm:rounded-r-none sm:rounded-b-none"
-            />
-          </div>
-        </article>
+    <section className="border-y border-border bg-card">
+      <div className={`${wrap} py-20 sm:py-28`}>
+        <SectionHead eyebrow="Who it’s for" title="For people who post more than they have time for." />
+        <div className="mt-12 grid gap-4 md:grid-cols-3">
+          {audiences.map((a) => (
+            <div key={a.who} className={`sq-reveal rounded-3xl p-6 sm:p-8 ${a.tile}`}>
+              <span aria-hidden className="flex size-12 items-center justify-center rounded-2xl bg-card text-2xl">
+                {a.emoji}
+              </span>
+              <p className="mt-5 text-sm font-semibold text-foreground/60">{a.who}</p>
+              <h3 className="mt-1 text-xl leading-snug font-semibold tracking-tight text-balance">{a.title}</h3>
+              <p className="mt-3 leading-relaxed text-foreground/70">{a.body}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   )
@@ -446,7 +466,7 @@ function Channels() {
           {CHANNELS.map(([id, name]) => (
             <li key={id} className="relative size-14 hover:z-10 pointer-coarse:size-auto">
               <div className="group absolute top-0 left-0 flex h-14 items-center rounded-2xl border border-[color-mix(in_oklch,var(--brand)_40%,transparent)] bg-card px-3 font-semibold tracking-tight transition-shadow hover:shadow-lg pointer-coarse:static">
-                <ProviderTile id={id} name={name} colorway="dark" className="size-8 shrink-0 rounded-lg" />
+                <ProviderTile id={id} name={name} className="size-8 shrink-0 rounded-lg" />
                 <span
                   aria-hidden
                   className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-300 ease-out group-hover:ml-3 group-hover:max-w-48 group-hover:opacity-100 motion-reduce:transition-none pointer-coarse:ml-3 pointer-coarse:max-w-48 pointer-coarse:opacity-100"
@@ -698,9 +718,9 @@ export default function HomePage() {
       <ChannelStrip />
       <Stats />
       <Ai />
-      <HowItWorks />
-      <Create />
-      <Duo />
+      <Bento />
+      <RealApp />
+      <Posts />
       <Audiences />
       <Channels />
       <Trust />

@@ -57,7 +57,7 @@ export function Nav() {
     <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur-md">
       <div className={`${wrapWide} flex h-16 items-center gap-3 lg:gap-8`}>
         <Link href="/" aria-label="Staqly home" className="flex min-h-10 items-center">
-          <Logo colorway="dark" wordmarkClassName="text-[18px]" />
+          <Logo wordmarkClassName="text-[18px]" />
         </Link>
         <NavLinks links={navLinks} />
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
@@ -80,7 +80,7 @@ export function Nav() {
 
 /** The site footer, shared with the docs (packages/brand). */
 export function Footer() {
-  return <SiteFooter web="" docs={DOCS} link={Link} />
+  return <SiteFooter web="" docs={DOCS} link={Link} colorway="theme" />
 }
 
 /** The small print under a signup button: what the trial is and the free alternative. */
@@ -117,11 +117,8 @@ export function ClosingCta() {
 
   return (
     <section className="relative isolate overflow-hidden border-t border-border">
+      <div aria-hidden className="sq-pastel-bg absolute inset-0 -z-10" />
       <div aria-hidden className="sq-dot-grid absolute inset-0 -z-10" />
-      <div
-        aria-hidden
-        className="sq-glow absolute -bottom-40 left-1/2 -z-10 h-[26rem] w-[min(52rem,140vw)] -translate-x-1/2"
-      />
       <div className={`${wrap} flex flex-col items-center py-20 text-center sm:py-28`}>
         <h2 className="max-w-3xl text-4xl leading-[1.04] font-semibold tracking-[-0.045em] text-balance sm:text-6xl">
           Your next month of posts is <span className="sq-gradient-text">one conversation away.</span>
@@ -139,7 +136,7 @@ export function ClosingCta() {
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <a
             href={SIGNUP}
-            className="inline-flex h-12 items-center gap-2 rounded-xl sq-rainbow px-6 font-semibold shadow-[0_12px_40px_-12px_#63f08e] transition hover:brightness-105"
+            className="inline-flex h-12 items-center gap-2 rounded-xl sq-rainbow px-6 font-semibold shadow-[0_12px_32px_-12px_#1ed27b] transition hover:brightness-105"
           >
             Start free trial <ArrowRight className="size-4" />
           </a>
@@ -167,11 +164,8 @@ export function PageHero({
 }) {
   return (
     <section className="relative isolate overflow-hidden border-b border-border">
+      <div aria-hidden className="sq-pastel-bg absolute inset-0 -z-10" />
       <div aria-hidden className="sq-grid-bg absolute inset-0 -z-10" />
-      <div
-        aria-hidden
-        className="sq-glow absolute -top-40 left-1/2 -z-10 h-[24rem] w-[min(48rem,140vw)] -translate-x-1/2"
-      />
       <div
         className={`${wrap} pt-14 pb-14 sm:pt-20 sm:pb-16 ${aside ? 'grid items-center gap-12 lg:grid-cols-[1fr_1.05fr]' : ''}`}
       >
