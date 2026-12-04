@@ -60,7 +60,7 @@ export function Shot({
 
   return (
     <figure
-      className={`overflow-hidden rounded-xl border border-white/10 bg-[#0d0e11] shadow-[0_40px_120px_-40px_rgb(0_0_0/0.8),0_0_0_1px_rgb(255_255_255/0.03)] sm:rounded-2xl ${className}`}
+      className={`overflow-hidden rounded-xl border border-white/10 bg-[#0d0e11] shadow-[0_30px_80px_-30px_rgb(30_20_60/0.35)] sm:rounded-2xl ${className}`}
     >
       <div aria-hidden className="flex h-7 items-center gap-1.5 border-b border-white/8 px-3 sm:h-9 sm:px-4">
         <span className="size-2 rounded-full bg-white/15 sm:size-2.5" />
@@ -89,7 +89,7 @@ export function Shot({
 export function PhoneShot({ sizes, className = '' }: { sizes: string; className?: string }) {
   return (
     <figure
-      className={`overflow-hidden rounded-[2rem] border-[6px] border-[#26282e] bg-[#0d0e11] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.85)] ${className}`}
+      className={`overflow-hidden rounded-[2rem] border-[6px] border-[#26282e] bg-[#0d0e11] shadow-[0_24px_60px_-20px_rgb(30_20_60/0.35)] ${className}`}
     >
       <picture>
         <source
