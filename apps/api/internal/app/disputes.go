@@ -169,7 +169,7 @@ func (s *Service) dispute(ctx context.Context, eventID, id string) error {
 		if err != nil {
 			return err
 		}
-		if err := q.SetBillingDisputeStatus(ctx, db.SetBillingDisputeStatusParams{Status: d.Status, UpdatedAt: s.now(), ID: d.ID}); err != nil {
+		if err := q.SetBillingDisputeStatus(ctx, db.SetBillingDisputeStatusParams{WorkspaceID: ws, Status: d.Status, UpdatedAt: s.now(), ID: d.ID}); err != nil {
 			return err
 		}
 		if fresh > 0 && disputeOpen(d.Status) {

@@ -159,7 +159,7 @@ export function PlanSummary({
         ? `The payment for an extra seat or an add-on failed; ${plan.name} itself is paid. Stripe tries the card again over the next days. If it stays unpaid, the workspace becomes read-only: update the payment method or pay the open invoice.`
         : `The last payment failed. Update the payment method: ${plan.name} stays active until ${until}.`,
     trial: stripeTrial
-      ? `Your free trial ends on ${shortDate(usage.trial_ends_at)}. Then the card on file is charged; cancel before then to pay nothing.`
+      ? `Your free trial ends on ${shortDate(usage.trial_ends_at)}. Any amount due then is charged to your card. Cancel before that date to avoid a charge.`
       : `Your free trial ends on ${shortDate(usage.trial_ends_at)}. Choose a plan to keep going afterwards; an unpaid workspace is locked until it has one.`,
     canceling: `It will not renew: the workspace is locked after ${ends} until a plan is chosen.`,
     active: '',
@@ -184,10 +184,10 @@ export function PlanSummary({
   if (sub && sub.status !== 'canceled' && state !== 'canceling') {
     if (payFirst) {
       next = { value: 'Due now', hint: 'Update the payment method to pay it' }
-    } else if (nextAt && sub.amount > 0) {
+    } else if (nextAt && (sub.status === 'active' || sub.status === 'trialing')) {
       next = {
-        value: `${cents(sub.amount * quantity, sub.currency)} on ${shortDate(nextAt)}`,
-        hint: `${pluralize(quantity, 'user')} × ${cents(sub.amount, sub.currency)}, ${taxNote(sub.currency)}`,
+        value: shortDate(nextAt),
+        hint: `Base plan for ${pluralize(quantity, 'user')}: ${cents(sub.amount * quantity, sub.currency)} before add-ons and discounts.`,
       }
     }
   }
@@ -290,7 +290,14 @@ export function PlanSummary({
           />
         )}
         <Fact label="Seats" value={pluralize(seats, 'user')} hint="Every member is billed" />
-        {next && <Fact label="Next payment" value={next.value} hint={next.hint} testId="next-payment" />}
+        {next && (
+          <Fact
+            label={payFirst ? 'Payment' : 'Next billing date'}
+            value={next.value}
+            hint={next.hint}
+            testId="next-payment"
+          />
+        )}
         {canManage && detailsLoading && (
           <div className="grid gap-1.5">
             <Skeleton className="h-3 w-20" />

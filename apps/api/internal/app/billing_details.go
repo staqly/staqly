@@ -2,10 +2,8 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/staqly/staqly/apps/api/internal/db"
@@ -35,7 +33,7 @@ type BillingSubscription struct {
 	CancelAt           *string `json:"cancel_at"`
 	CanceledAt         *string `json:"canceled_at"`
 	TrialEnd           *string `json:"trial_end"`
-	// Amount per seat (user) per Interval in the smallest currency unit (cents), from the first item's price.
+	// Amount per seat (user) per Interval in the smallest currency unit (cents), from the plan item's price.
 	Amount   int64  `json:"amount"`
 	Currency string `json:"currency"`
 	Interval string `json:"interval"`
@@ -197,61 +195,31 @@ func (s *Service) GetBillingDetails(ctx context.Context, p Principal, after stri
 
 	if w.StripeSubscriptionID.Valid && after == "" {
 		var sub struct {
-			Status             string           `json:"status"`
-			CurrentPeriodStart int64            `json:"current_period_start"`
-			CurrentPeriodEnd   int64            `json:"current_period_end"`
-			CancelAtPeriodEnd  bool             `json:"cancel_at_period_end"`
-			Currency           string           `json:"currency"`
-			CancelAt           int64            `json:"cancel_at"`
-			CanceledAt         int64            `json:"canceled_at"`
-			TrialEnd           int64            `json:"trial_end"`
-			DefaultPM          string           `json:"default_payment_method"`
-			LatestInvoice      json.RawMessage  `json:"latest_invoice"`
-			Discounts          []stripeDiscount `json:"discounts"`
-			Items              struct {
-				Data []struct {
-					CurrentPeriodStart int64 `json:"current_period_start"`
-					CurrentPeriodEnd   int64 `json:"current_period_end"`
-					Quantity           int64 `json:"quantity"`
-					Price              struct {
-						UnitAmount int64             `json:"unit_amount"`
-						Currency   string            `json:"currency"`
-						LookupKey  string            `json:"lookup_key"`
-						Metadata   map[string]string `json:"metadata"`
-						Recurring  struct {
-							Interval string `json:"interval"`
-						} `json:"recurring"`
-					} `json:"price"`
-				} `json:"data"`
-			} `json:"items"`
+			stripeSubscription
+			CancelAtPeriodEnd bool             `json:"cancel_at_period_end"`
+			CancelAt          int64            `json:"cancel_at"`
+			CanceledAt        int64            `json:"canceled_at"`
+			DefaultPM         string           `json:"default_payment_method"`
+			Discounts         []stripeDiscount `json:"discounts"`
 		}
 		if err := s.stripe(ctx, "GET", "/v1/subscriptions/"+url.PathEscape(w.StripeSubscriptionID.String)+
 			"?expand[]=discounts.promotion_code&expand[]=latest_invoice", nil, &sub); err != nil {
 			return out, err
 		}
 		// Newer Stripe API versions keep the period on the items.
-		start, end := sub.CurrentPeriodStart, sub.CurrentPeriodEnd
+		start, end, _ := s.planPeriod(sub.stripeSubscription)
 		bs := BillingSubscription{Status: sub.Status, CancelAtPeriodEnd: sub.CancelAtPeriodEnd,
 			CancelAt: unixTime(sub.CancelAt), CanceledAt: unixTime(sub.CanceledAt), TrialEnd: unixTime(sub.TrialEnd)}
 		// The plan's item, not an add-on's (an add-on is an item of its own).
-		plan := -1
-		for i, it := range sub.Items.Data {
-			if plan < 0 && it.Price.Metadata["staqly_addon"] == "" && !strings.HasPrefix(it.Price.LookupKey, "staqly_addon_") {
-				plan = i
-			}
-		}
-		if plan >= 0 {
+		if plan, ok := s.planItem(sub.stripeSubscription); ok {
 			it := sub.Items.Data[plan]
-			if start == 0 {
-				start, end = it.CurrentPeriodStart, it.CurrentPeriodEnd
-			}
 			bs.Amount, bs.Currency, bs.Interval = it.Price.UnitAmount, firstNonEmpty(sub.Currency, it.Price.Currency), it.Price.Recurring.Interval
 			bs.Quantity = max(it.Quantity, 1)
 		}
 		bs.CurrentPeriodStart, bs.CurrentPeriodEnd = unixTime(start), unixTime(end)
-		if latest := (stripeSubscription{LatestInvoice: sub.LatestInvoice}); sub.Status == "past_due" && latest.unpaidExtra() {
+		if sub.Status == "past_due" && sub.unpaidExtra() {
 			bs.PastDueFor = "extra"
-		} else if sub.Status == "past_due" && latest.unpaidRenewal() {
+		} else if sub.Status == "past_due" && sub.unpaidRenewal() {
 			bs.PastDueFor = "renewal"
 		}
 		if bs.Discount, err = s.subscriptionDiscount(ctx, sub.Discounts, bs.Currency); err != nil {

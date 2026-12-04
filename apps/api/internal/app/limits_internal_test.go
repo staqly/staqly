@@ -5,6 +5,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/staqly/staqly/apps/api/internal/db"
 )
 
 // Limits come from the database: the default, a plan's own value over it, a workspace's over that; Stripe add-ons
@@ -105,5 +108,25 @@ func TestOverageText(t *testing.T) {
 		if got := overageText("Plus", c.o); got != c.want {
 			t.Errorf("%+v: %q, want %q", c.o, got, c.want)
 		}
+	}
+}
+
+func TestMonthlyQuotaChecksAndIncrementsSamePeriod(t *testing.T) {
+	s, p, _ := publishTest(t)
+	ctx := context.Background()
+	december := time.Date(2050, 12, 31, 23, 59, 59, 0, time.UTC)
+	next := december
+	s.Now = func() time.Time {
+		now := next
+		next = december.Add(time.Second)
+		return now
+	}
+	err := s.useMonthlyQuota(ctx, s.Q, p.WorkspaceID, LimitPostsPerMonth, func(PlanLimits) int64 { return 1 })
+	if err != nil {
+		t.Fatal(err)
+	}
+	used, err := s.Q.GetUsage(ctx, db.GetUsageParams{WorkspaceID: p.WorkspaceID, Period: "2050-12", Metric: LimitPostsPerMonth})
+	if err != nil || used != 1 {
+		t.Fatalf("December usage = %d, %v", used, err)
 	}
 }
