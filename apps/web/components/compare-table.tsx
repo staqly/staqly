@@ -15,7 +15,7 @@ import {
   Share2,
   Users,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { IntervalToggle } from '@/components/pricing'
 import { useLivePlans } from '@/lib/live-plans'
@@ -24,7 +24,6 @@ import {
   ctaLabel,
   money,
   perMonth,
-  taxNote,
   type Cell,
   type CompareRow,
   type Interval,
@@ -85,7 +84,7 @@ function RowLabel({ row }: { row: CompareRow }) {
 }
 
 /**
- * Wide screens: a real table. The plan header sticks under the site nav (4 rem) and carries the Monthly / Yearly
+ * Wide screens: a real table. The plan header sticks under the site nav (4.75 rem) and carries the Monthly / Yearly
  * toggle; every section folds.
  */
 export function CompareTable() {
@@ -93,6 +92,26 @@ export function CompareTable() {
   // Every row, by category: rows equal on every plan stay in (checks read fast and show what's included).
   const { plans: PLANS, compare: SECTIONS, currency } = useLivePlans()
   const [closed, setClosed] = useState<Set<string>>(new Set())
+  // A line above the table: once it scrolls under the site nav, the header is stuck and casts a shadow.
+  const sentinel = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
+
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setStuck(!e!.isIntersecting && e!.boundingClientRect.top < 100), {
+      rootMargin: '-76px 0px 0px 0px',
+    })
+
+    io.observe(sentinel.current!)
+
+    return () => io.disconnect()
+  }, [])
+
+  const stick = `sticky top-[4.75rem] z-10 border-b border-border bg-card transition-shadow ${
+    stuck
+      ? // Stuck: cover the rows scrolling by between the floating nav and the header, and lift the header off them.
+        'shadow-[0_10px_16px_-10px_rgb(30_20_60/0.25)] before:absolute before:inset-x-0 before:bottom-full before:h-[4.75rem] before:bg-background'
+      : ''
+  }`
   const toggle = (category: string) =>
     setClosed((prev) => {
       const next = new Set(prev)
@@ -108,6 +127,7 @@ export function CompareTable() {
 
   return (
     <div className="hidden rounded-2xl border border-border bg-card/30 lg:block">
+      <div ref={sentinel} aria-hidden />
       <table className="w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">Starter, Plus, Pro and Business compared</caption>
         <colgroup>
@@ -118,15 +138,12 @@ export function CompareTable() {
         </colgroup>
         <thead>
           <tr>
-            <th
-              scope="col"
-              className="sticky top-16 z-10 rounded-tl-2xl border-b border-border bg-card px-5 py-5 text-left align-top"
-            >
+            <th scope="col" className={`${stick} rounded-tl-2xl px-5 py-5 text-left align-top`}>
               <span className="block text-lg font-semibold tracking-tight text-foreground">
                 Every plan, side by side
               </span>
               <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                Room is shared by the whole workspace. Prices per user, {taxNote(currency)}.
+                Room is shared by the whole workspace. Prices per user.
               </span>
               <div className="mt-4">
                 <IntervalToggle value={interval} onChange={setInterval} />
@@ -140,7 +157,7 @@ export function CompareTable() {
                   key={p.id}
                   scope="col"
                   aria-label={p.name}
-                  className={`sticky top-16 z-10 border-b border-border bg-card px-2 py-4 align-top font-normal ${
+                  className={`${stick} px-2 py-4 align-top font-normal ${
                     i === PLANS.length - 1 ? 'rounded-tr-2xl' : ''
                   }`}
                 >

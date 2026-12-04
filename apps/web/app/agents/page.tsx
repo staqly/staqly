@@ -142,7 +142,7 @@ schedule_post  {"post_id":"post_...","publish_at":"...T09:00:00Z"}
         </p>
       </section>
 
-      <section id="install" className="scroll-mt-16 border-y border-border bg-card/40">
+      <section id="install" className="scroll-mt-24 border-y border-border bg-card/40">
         <div className={`${wrap} py-20 sm:py-24`}>
           <SectionHead eyebrow="Set up in a minute" title="One line, and your agent is on the team.">
             Create a workspace, copy its API key into{' '}

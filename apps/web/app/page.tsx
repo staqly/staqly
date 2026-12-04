@@ -40,7 +40,7 @@ function Hero() {
       <div aria-hidden className="sq-pastel-bg absolute inset-0 -z-10" />
       <div aria-hidden className="sq-grid-bg absolute inset-0 -z-10" />
       <div
-        className={`${wrapWide} grid items-center gap-6 pt-12 pb-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-4 lg:pt-14 lg:pb-12`}
+        className={`${wrapWide} grid items-center gap-6 pt-30 pb-8 sm:pt-34 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-4 lg:pt-32 lg:pb-12`}
       >
         <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
           <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur">
@@ -188,7 +188,7 @@ function Ai() {
   return (
     <section
       id="ai"
-      className="scroll-mt-16 bg-[linear-gradient(180deg,transparent,var(--lavender)_30%,var(--lavender)_70%,transparent)]"
+      className="scroll-mt-24 bg-[linear-gradient(180deg,transparent,var(--lavender)_30%,var(--lavender)_70%,transparent)]"
     >
       <div className={`${wrap} grid items-center gap-12 py-20 sm:py-28 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]`}>
         <div>
@@ -267,7 +267,7 @@ function Bento() {
   const week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
   return (
-    <section id="how" className={`${wrap} scroll-mt-16 py-20 sm:py-28`}>
+    <section id="how" className={`${wrap} scroll-mt-24 py-20 sm:py-28`}>
       <SectionHead eyebrow="How it works" title="Everything between “idea” and “posted”." center>
         No pasting the same post into five apps. No alarm for 9 am. No “did that go out?”.
       </SectionHead>
@@ -454,7 +454,7 @@ function Audiences() {
 
 function Channels() {
   return (
-    <section id="channels" className="scroll-mt-16">
+    <section id="channels" className="scroll-mt-24">
       <div className={`${wrap} py-20 sm:py-28`}>
         <SectionHead eyebrow="Channels" title="Wherever your audience scrolls, you’re there.">
           Connect each account once. From then on it’s one click on any post, from the big networks to Discord, Telegram
@@ -521,7 +521,7 @@ function Trust() {
 /** The developer pitch, kept off the top of the page: agents over MCP, the API, open source and self-hosting. */
 function Builders() {
   return (
-    <section id="open-source" className="scroll-mt-16">
+    <section id="open-source" className="scroll-mt-24">
       <div className={`${wrap} py-20 sm:py-28`}>
         <SectionHead eyebrow="For builders" title="Bring your own agent. Or your own server.">
           Staqly speaks MCP and REST, so Claude Code, Codex, Cursor or n8n can write into your calendar. And the whole
@@ -607,7 +607,7 @@ function Faq() {
   ]
 
   return (
-    <section id="faq" className="scroll-mt-16 border-t border-border bg-card/40">
+    <section id="faq" className="scroll-mt-24 border-t border-border bg-card/40">
       <div className={`${wrap} grid gap-12 py-20 sm:py-28 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-16`}>
         <div className="lg:sticky lg:top-28 lg:self-start">
           <SectionHead eyebrow="FAQ" title="Skeptical? Good.">

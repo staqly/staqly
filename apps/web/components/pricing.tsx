@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 
 import { useLivePlans } from '@/lib/live-plans'
-import { TRIAL_DAYS, ctaLabel, money, perMonth, taxNote, type Interval } from '@/lib/plans'
+import { TRIAL_DAYS, ctaLabel, money, perMonth, type Interval } from '@/lib/plans'
 import { DOCS, SELF_HOST, arrowLink, btnPrimary, btnSecondary, signupFor } from '@/lib/site'
 
 /** Monthly / Yearly switch above the plan cards. */
@@ -76,8 +76,7 @@ export function PricingCards() {
               <span className="text-sm font-normal text-muted-foreground">per user / month</span>
             </p>
             <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-              {interval === 'year' ? `${money(p.year, currency)} per user, billed yearly` : 'Billed monthly'},{' '}
-              {taxNote(currency)}
+              {interval === 'year' ? `${money(p.year, currency)} per user, billed yearly` : 'Billed monthly'}
             </p>
             <ul className="mt-6 flex-1 space-y-2.5 text-sm">
               {p.features.map((f) => (
