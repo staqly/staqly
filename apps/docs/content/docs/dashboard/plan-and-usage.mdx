@@ -10,7 +10,7 @@ no limits and no billing: the plan is always *Community Edition*.
 
 Open **Settings → Plan & usage**, **Plan & usage** in the user menu, or search for *Plan & usage* in the
 command palette (<Kbd>⌘</Kbd> <Kbd>K</Kbd>). Everyone in the workspace sees the plan and the usage;
-the billing (next payment, add-ons, card and invoices) and its buttons are for owners and admins,
+the billing (next billing date, add-ons, card and invoices) and its buttons are for owners and admins,
 and paying is for the workspace's owners.
 
 ## The plan
@@ -19,7 +19,7 @@ The top of the page names the plan (*Starter*, *Plus*, *Pro* or *Business*) and 
 
 | Status | What it means | Buttons |
 |---|---|---|
-| *Trial · N days left* | Starter's free 7-day trial (card required), once per workspace and one workspace per owner at a time. It counts down to the end of the trial; the card on file is charged then. | **Manage billing**, **Change plan** |
+| *Trial · N days left* | Starter's free 7-day trial (card required), once per workspace and one workspace per owner at a time. It counts down to the end of the trial; any amount due then is charged to the card on file. | **Manage billing**, **Change plan** |
 | *Active* | A subscription is paid. | **Manage billing**, **Change plan** |
 | *Payment failed* | Stripe could not charge the card. For a renewal: the plan runs until the end of the paid period plus a few days. For an extra seat or an add-on charged in the middle of a paid period: the plan itself is paid and no day is named; Stripe tries the card again over the next days and, if it stays unpaid, the workspace becomes read-only. Update the payment method or pay the open invoice. | **Manage billing** |
 | *Ends* a date | The subscription is set to stop and will not renew. | **Manage billing**, **Change plan** |
@@ -27,7 +27,7 @@ The top of the page names the plan (*Starter*, *Plus*, *Pro* or *Business*) and 
 | *No plan yet* | A new workspace before its owner finishes the welcome and its plan. | **Start free trial** |
 
 Under it: the **price** per user (incl. tax), the **seats** (every member is billed) and, for
-owners and admins, the **next payment** (e.g. *87 on Nov 10, 2026*, *3 users × 29*).
+owners and admins, the **next billing date** and the base plan subtotal before add-ons and discounts.
 
 A plan change or an add-on that is charged at once and whose payment did not go through waits for
 it (about a day). A notice under the plan says so, *A plan change is waiting for its payment* or

@@ -168,8 +168,7 @@ var featureCache = struct {
 	m   map[string]Entitlement
 }{}
 
-// stripeFeatures: the Stripe account's entitlement features, by id. Ceiling: the first 100 (a catalog far
-// smaller than that); page through them when it grows.
+// stripeFeatures returns the Stripe account's entitlement features by ID.
 func (s *Service) stripeFeatures(ctx context.Context) (map[string]Entitlement, error) {
 	key := s.Cfg.Billing.APIBase + "|" + s.Cfg.Billing.SecretKey
 	featureCache.Lock()
@@ -179,20 +178,17 @@ func (s *Service) stripeFeatures(ctx context.Context) (map[string]Entitlement, e
 		return m, nil
 	}
 	featureCache.Unlock()
-	var list struct {
-		Data []struct {
-			ID        string            `json:"id"`
-			Name      string            `json:"name"`
-			LookupKey string            `json:"lookup_key"`
-			Metadata  map[string]string `json:"metadata"`
-		} `json:"data"`
+	type feature struct {
+		ID string `json:"id"`
+		Entitlement
 	}
-	if err := s.stripe(ctx, "GET", "/v1/entitlements/features?limit=100", nil, &list); err != nil {
+	list, err := stripeListAll(ctx, s, "/v1/entitlements/features", nil, func(f feature) string { return f.ID })
+	if err != nil {
 		return nil, err
 	}
 	m := map[string]Entitlement{}
-	for _, f := range list.Data {
-		m[f.ID] = Entitlement{LookupKey: f.LookupKey, Name: f.Name, Metadata: f.Metadata}
+	for _, f := range list {
+		m[f.ID] = f.Entitlement
 	}
 	featureCache.Lock()
 	featureCache.key, featureCache.exp, featureCache.m = key, s.Now().Add(priceCacheTTL), m
@@ -202,13 +198,13 @@ func (s *Service) stripeFeatures(ctx context.Context) (map[string]Entitlement, e
 
 // activeEntitlements: what Stripe grants a customer now, with each feature's name and metadata.
 func (s *Service) activeEntitlements(ctx context.Context, customer string) ([]Entitlement, error) {
-	var list struct {
-		Data []struct {
-			Feature   string `json:"feature"`
-			LookupKey string `json:"lookup_key"`
-		} `json:"data"`
+	type activeFeature struct {
+		ID        string `json:"id"`
+		Feature   string `json:"feature"`
+		LookupKey string `json:"lookup_key"`
 	}
-	if err := s.stripe(ctx, "GET", "/v1/entitlements/active_entitlements?limit=100&customer="+url.QueryEscape(customer), nil, &list); err != nil {
+	list, err := stripeListAll(ctx, s, "/v1/entitlements/active_entitlements", url.Values{"customer": {customer}}, func(a activeFeature) string { return a.ID })
+	if err != nil {
 		return nil, err
 	}
 	features, err := s.stripeFeatures(ctx)
@@ -217,10 +213,7 @@ func (s *Service) activeEntitlements(ctx context.Context, customer string) ([]En
 	}
 	// A feature made since the catalog was cached (10 minutes) would be kept without its metadata, so without
 	// the limits it raises: read the catalog again, once.
-	if slices.ContainsFunc(list.Data, func(a struct {
-		Feature   string `json:"feature"`
-		LookupKey string `json:"lookup_key"`
-	}) bool {
+	if slices.ContainsFunc(list, func(a activeFeature) bool {
 		_, ok := features[a.Feature]
 		return !ok
 	}) {
@@ -232,10 +225,10 @@ func (s *Service) activeEntitlements(ctx context.Context, customer string) ([]En
 		}
 	}
 	out := []Entitlement{}
-	for _, a := range list.Data {
+	for _, a := range list {
 		e, ok := features[a.Feature]
 		if !ok {
-			e = Entitlement{LookupKey: a.LookupKey, Name: a.LookupKey} // past the catalog's first 100 (stripeFeatures)
+			e = Entitlement{LookupKey: a.LookupKey, Name: a.LookupKey}
 		}
 		if e.LookupKey == "" {
 			e.LookupKey = a.LookupKey
@@ -259,22 +252,16 @@ func (s *Service) addonQuantities(ctx context.Context, subscriptionID string, en
 		if it.Quantity <= 1 || addonOf(it.Price) == "" || json.Unmarshal(it.Price.Product, &product) != nil || product == "" {
 			continue
 		}
-		var list struct {
-			Data []struct {
-				Feature struct {
-					LookupKey string `json:"lookup_key"`
-				} `json:"entitlement_feature"`
-			} `json:"data"`
+		type productFeature struct {
+			ID      string      `json:"id"`
+			Feature Entitlement `json:"entitlement_feature"`
 		}
-		if err := s.stripe(ctx, "GET", "/v1/products/"+url.PathEscape(product)+"/features?limit=100", nil, &list); err != nil {
+		list, err := stripeListAll(ctx, s, "/v1/products/"+url.PathEscape(product)+"/features", nil, func(f productFeature) string { return f.ID })
+		if err != nil {
 			return err
 		}
 		for i := range ents {
-			if slices.ContainsFunc(list.Data, func(f struct {
-				Feature struct {
-					LookupKey string `json:"lookup_key"`
-				} `json:"entitlement_feature"`
-			}) bool {
+			if slices.ContainsFunc(list, func(f productFeature) bool {
 				return f.Feature.LookupKey == ents[i].LookupKey
 			}) {
 				ents[i].Quantity = it.Quantity
@@ -455,7 +442,7 @@ func addonOf(pr stripePrice) string {
 // addonItem: the subscription item holding an add-on, if the subscription has it.
 func addonItem(sub stripeSubscription, id string) (string, bool) {
 	for _, it := range sub.Items.Data {
-		if it.Price.Metadata["staqly_addon"] == id || strings.HasPrefix(it.Price.LookupKey, "staqly_addon_"+id+"_") {
+		if id != "" && addonOf(it.Price) == id {
 			return it.ID, true
 		}
 	}

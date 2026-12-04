@@ -286,11 +286,13 @@ func (s *Service) LivePlans(ctx context.Context, currency string) ([]Plan, error
 
 // stripePrice is the part of a Stripe price staqly reads to know which plan and interval was bought.
 type stripePrice struct {
-	ID        string            `json:"id"`
-	LookupKey string            `json:"lookup_key"`
-	Metadata  map[string]string `json:"metadata"`
-	Product   json.RawMessage   `json:"product"` // an id, or the product when expanded
-	Recurring struct {
+	UnitAmount int64             `json:"unit_amount"`
+	Currency   string            `json:"currency"`
+	ID         string            `json:"id"`
+	LookupKey  string            `json:"lookup_key"`
+	Metadata   map[string]string `json:"metadata"`
+	Product    json.RawMessage   `json:"product"` // an id, or the product when expanded
+	Recurring  struct {
 		Interval string `json:"interval"`
 	} `json:"recurring"`
 }
@@ -487,6 +489,12 @@ func (s *Service) CheckoutSession(ctx context.Context, p Principal, planID, inte
 	if err != nil {
 		return "", err
 	}
+	// Serialize replacing an open checkout, including the first one created for a workspace.
+	unlock, err := s.lockBilling(ctx, "checkout:"+p.WorkspaceID)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
 	w, err := s.Q.GetWorkspaceBilling(ctx, p.WorkspaceID)
 	if err != nil {
 		return "", err
@@ -538,7 +546,7 @@ func (s *Service) CheckoutSession(ctx context.Context, p Principal, planID, inte
 		return "", err
 	}
 	if w.StripeCustomerID.Valid && w.StripeCustomerID.String != "" {
-		if err := s.expireOpenCheckouts(ctx, customer); err != nil {
+		if err := s.expireOpenCheckouts(ctx, customer, "subscription"); err != nil {
 			s.logger(ctx).Warn("billing: older open checkouts not expired", "err", err)
 		}
 	}
@@ -733,6 +741,8 @@ func (s *Service) switchSubscription(ctx context.Context, workspaceID, subscript
 		}
 		form.Set(fmt.Sprintf("items[%d][id]", n), it.ID)
 		form.Set(fmt.Sprintf("items[%d][price]", n), pr.id)
+		// Stripe resets the quantity to one when an item changes price.
+		form.Set(fmt.Sprintf("items[%d][quantity]", n), strconv.FormatInt(max(it.Quantity, 1), 10))
 		n++
 	}
 	// Leaving the trial for another plan: the trial ends now and the new plan is charged at once; the change
@@ -1634,20 +1644,18 @@ func (s *Service) lockBilling(ctx context.Context, customer string) (func(), err
 	return s.lockRefresh(ctx, db.Channel{WorkspaceID: "stripe", Provider: customer})
 }
 
-// expireOpenCheckouts: a new plan checkout closes the customer's older open ones (another tab), so two can't
-// both be paid (best effort there: settleDuplicate handles the two that still got through), and so does deleting
-// the workspace (cancelSubscription: one paid afterwards would bill with no workspace to cancel it from).
-func (s *Service) expireOpenCheckouts(ctx context.Context, customer string) error {
-	var list struct {
-		Data []struct {
-			ID   string `json:"id"`
-			Mode string `json:"mode"`
-		} `json:"data"`
+// A new plan checkout supersedes earlier plan checkouts. A deleted workspace cannot fulfill any checkout.
+func (s *Service) expireOpenCheckouts(ctx context.Context, customer, mode string) error {
+	type session struct {
+		ID   string `json:"id"`
+		Mode string `json:"mode"`
 	}
-	q := url.Values{"customer": {customer}, "status": {"open"}, "limit": {"100"}}
-	err := s.stripe(ctx, "GET", "/v1/checkout/sessions?"+q.Encode(), nil, &list)
-	for _, cs := range list.Data {
-		if cs.Mode != "subscription" { // extra posts are paid in sessions of their own
+	list, err := stripeListAll(ctx, s, "/v1/checkout/sessions", url.Values{"customer": {customer}, "status": {"open"}}, func(s session) string { return s.ID })
+	if err != nil {
+		return err
+	}
+	for _, cs := range list {
+		if mode != "" && cs.Mode != mode {
 			continue
 		}
 		if e := s.stripe(ctx, "POST", "/v1/checkout/sessions/"+url.PathEscape(cs.ID)+"/expire", nil, nil); e != nil {
@@ -1674,9 +1682,8 @@ func (s *Service) cancelSubscription(ctx context.Context, workspaceID string) er
 		ids = append(ids, w.StripeSubscriptionID.String)
 	}
 	if w.StripeCustomerID.Valid && w.StripeCustomerID.String != "" {
-		// Plan checkouts still open first: paid after the workspace is gone, one would start a subscription
-		// nobody can reach.
-		if err := s.expireOpenCheckouts(ctx, w.StripeCustomerID.String); err != nil {
+		// Close checkout before deleting the workspace that would receive the purchase.
+		if err := s.expireOpenCheckouts(ctx, w.StripeCustomerID.String, ""); err != nil {
 			return err
 		}
 		subs, err := stripeListAll(ctx, s, "/v1/subscriptions", url.Values{"customer": {w.StripeCustomerID.String}}, func(s stripeSubscription) string { return s.ID })

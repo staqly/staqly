@@ -174,8 +174,10 @@ describe('plan & usage', () => {
       year: 'numeric',
     })
 
-    expect(within(summary).getByTestId('next-payment')).toHaveTextContent(`$90 on ${due}`)
-    expect(within(summary).getByTestId('next-payment')).toHaveTextContent('3 users × $30, incl. applicable taxes')
+    expect(within(summary).getByTestId('next-payment')).toHaveTextContent(`Next billing date${due}`)
+    expect(within(summary).getByTestId('next-payment')).toHaveTextContent(
+      'Base plan for 3 users: $90 before add-ons and discounts.',
+    )
     expect(within(summary).getByRole('button', { name: /manage billing/i })).toBeInTheDocument()
     expect(within(summary).getByRole('link', { name: 'Change plan' })).toHaveAttribute('href', '/plans')
     expect(screen.getByTestId('payment-methods')).toHaveTextContent('4242')
@@ -456,6 +458,7 @@ describe('plan & usage', () => {
           trial_end: trialEnd,
           current_period_end: trialEnd,
           amount: 1500,
+          discount: { code: 'FREE', end: null, percent_off: 100, duration: 'forever' },
         },
         invoices: [],
         has_more_invoices: false,
@@ -468,8 +471,12 @@ describe('plan & usage', () => {
     const summary = await screen.findByTestId('plan-summary')
 
     expect(within(summary).getByTestId('plan-status')).toHaveTextContent('Trial · 7 days left')
-    expect(within(summary).getByTestId('plan-message')).toHaveTextContent('the card on file is charged')
-    await waitFor(() => expect(within(summary).getByTestId('next-payment')).toHaveTextContent('$45 on'))
+    expect(within(summary).getByTestId('plan-message')).toHaveTextContent('Any amount due then is charged to your card')
+    await waitFor(() =>
+      expect(within(summary).getByTestId('next-payment')).toHaveTextContent(
+        'Base plan for 3 users: $45 before add-ons and discounts.',
+      ),
+    )
     expect(await screen.findByText('No invoices yet')).toBeInTheDocument()
     expect(screen.getByText(/not charged until it ends/)).toBeInTheDocument()
   })
@@ -573,8 +580,8 @@ describe('plan & usage', () => {
     expect(api.calls.filter((c) => c.path.startsWith('/v1/billing'))).toHaveLength(0)
   })
 
-  it('back from Stripe Checkout: a toast, and the query leaves the address', async () => {
-    window.history.replaceState(null, '', '/settings/plan?checkout=success')
+  it.each(['checkout', 'credits'])('a %s return acknowledges checkout before payment is confirmed', async (key) => {
+    window.history.replaceState(null, '', `/settings/plan?${key}=success`)
     mockApi({
       'GET /v1/billing': BILLING_PRO,
       'GET /v1/billing/details': DETAILS,
@@ -584,7 +591,8 @@ describe('plan & usage', () => {
     })
     renderPlan()
 
-    expect(await screen.findByText('Payment received')).toBeInTheDocument()
+    expect(await screen.findByText('Checkout complete')).toBeInTheDocument()
+    expect(screen.queryByText('Payment received')).not.toBeInTheDocument()
     expect(window.location.search).toBe('')
   })
 

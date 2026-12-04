@@ -391,6 +391,7 @@ func TestOneSubscriptionPerWorkspace(t *testing.T) {
 		return 200, map[string]any{"data": []any{map[string]string{"id": "cs_old", "mode": "subscription"}, map[string]string{"id": "cs_posts", "mode": "payment"}}}
 	})
 	f.set("POST /v1/checkout/sessions/cs_old/expire", ok)
+	f.set("POST /v1/checkout/sessions/cs_posts/expire", ok)
 
 	// A second plan checkout closes the first; a checkout for extra posts is left alone.
 	for range 2 {
@@ -423,6 +424,9 @@ func TestOneSubscriptionPerWorkspace(t *testing.T) {
 	})
 	f.set("DELETE /v1/subscriptions/sub_C", ok)
 	e.do(e.browser, "DELETE", "/v1/workspace", "", map[string]string{"confirm": "Test"}, 204, nil, "X-CSRF-Token", e.csrf)
+	if n := f.called("POST /v1/checkout/sessions/cs_posts/expire"); n != 1 {
+		t.Fatalf("deleted workspace left a credit checkout payable: expired %d times", n)
+	}
 	if a, c := f.called("DELETE /v1/subscriptions/sub_A"), f.called("DELETE /v1/subscriptions/sub_C"); a != 1 || c != 1 {
 		t.Fatalf("workspace deleted; cancel calls sub_A=%d sub_C=%d (a live subscription keeps charging)", a, c)
 	}

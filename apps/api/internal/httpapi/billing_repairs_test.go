@@ -475,7 +475,7 @@ func TestIntervalChangeMovesAddons(t *testing.T) {
 	var switched url.Values
 	sub := subObject("sub_1", ws, "active", "starter", "month")
 	items := sub["items"].(map[string]any)
-	items["data"] = append(items["data"].([]any), map[string]any{"id": "si_addon", "quantity": 1,
+	items["data"] = append(items["data"].([]any), map[string]any{"id": "si_addon", "quantity": 3,
 		"price": map[string]any{"id": "price_addon_webhooks_pack_month", "lookup_key": app.AddonLookupKey("webhooks_pack", "month"),
 			"recurring": map[string]any{"interval": "month"}}})
 	stripe := httptest.NewServer(subsFirst(func(w http.ResponseWriter, r *http.Request) {
@@ -509,7 +509,7 @@ func TestIntervalChangeMovesAddons(t *testing.T) {
 	defer mu.Unlock()
 	if switched.Get("items[0][id]") != "si_sub_1" || switched.Get("items[0][price]") != "price_starter_year" ||
 		switched.Get("items[1][id]") != "si_addon" || switched.Get("items[1][price]") != "price_addon_webhooks_pack_year" ||
-		switched.Get("items[1][quantity]") != "" || switched.Get("payment_behavior") != "pending_if_incomplete" {
+		switched.Get("items[1][quantity]") != "3" || switched.Get("payment_behavior") != "pending_if_incomplete" {
 		t.Fatalf("monthly to yearly with an add-on: %v", switched)
 	}
 }
