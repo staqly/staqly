@@ -35,7 +35,7 @@ export function invoiceStatus(inv: Invoice, planEnded?: boolean): [string, Tone]
   }
 
   if (inv.amount_refunded > 0) {
-    return inv.amount_refunded >= inv.amount_paid ? ['Refunded', 'neutral'] : ['Partially refunded', 'warning']
+    return inv.amount_refunded >= inv.amount_paid ? ['Refunded', 'warning'] : ['Partially refunded', 'warning']
   }
 
   return INVOICE_STATUS[inv.status] ?? [inv.status, 'neutral']
