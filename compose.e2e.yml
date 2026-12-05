@@ -46,3 +46,44 @@ services:
     read_only: true
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+
+  # Started and removed by the WordPress publishing test. The database has no host port.
+  wordpress-db:
+    profiles: [wordpress]
+    image: mariadb:11.4.14
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: e2e
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    tmpfs: [/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+
+  wordpress:
+    profiles: [wordpress]
+    image: wordpress:7.1.5-php8.3-apache
+    depends_on:
+      wordpress-db: { condition: service_healthy }
+    environment:
+      WORDPRESS_DB_HOST: wordpress-db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: e2e
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_ENVIRONMENT_TYPE', 'local');
+        define('WP_HOME', 'http://wordpress');
+        define('WP_SITEURL', 'http://wordpress');
+        define('DISABLE_WP_CRON', true);
+        define('WP_HTTP_BLOCK_EXTERNAL', true);
+    ports: ["127.0.0.1::80"]
+    volumes:
+      - ./e2e/wordpress/install.php:/fixture/install.php:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/wp-admin/install.php"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
