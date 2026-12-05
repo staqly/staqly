@@ -5,10 +5,13 @@ import { cleanup, screen, waitFor } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 
+import { ChannelsPage } from '@/components/channels/channels-page'
 import { IntegrationsPage } from '@/components/integrations/pages'
 import { MediaPage } from '@/components/media/media-page'
 import { PlansPage } from '@/components/plans/plans-page'
 import { PostActions } from '@/components/posts/post-actions'
+import { PostsWorkspace } from '@/components/posts/posts-workspace'
+import { RetryTarget, RetryFailedTargets } from '@/components/posts/target-status'
 import { BackupCard } from '@/components/settings/backup-card'
 import { DataPrivacyPage } from '@/components/settings/data-privacy-page'
 import { MembersPage } from '@/components/settings/members-page'
@@ -18,7 +21,7 @@ import { SettingsPage } from '@/components/settings/settings-page'
 import { AppShell } from '@/components/shell/app-shell'
 import type { Addon, Billing, BillingDetails, Member, Role, XPosts } from '@/lib/api'
 
-import { post, target } from './fixtures'
+import { channel, collection, group, post, target } from './fixtures'
 import { nav } from './navigation'
 import { PLANS, usage } from './plans-fixtures'
 import { mockApi, renderWithProviders, ROLE_SCOPES } from './utils'
@@ -65,7 +68,15 @@ const MATRIX = {
   'Sidebar: Webhooks': OPERATORS,
   'Integrations: the connected agents and their keys': OPERATORS,
   // Content
-  'Post: Duplicate': ROLES,
+  'Post: Duplicate': WRITERS,
+  'Post: Delete draft': WRITERS,
+  'Post: Retry failed targets': WRITERS,
+  'Posts: New post': WRITERS,
+  'Posts: New collection': WRITERS,
+  'Channels: Add channel': OPERATORS,
+  'Channels: Add group': OPERATORS,
+  'Channels: manage an existing channel': OPERATORS,
+  'Channels: manage an existing group': OPERATORS,
   'Post: Unpublish': WRITERS,
   'Media: upload, new folder': WRITERS,
 } satisfies Record<string, Role[]>
@@ -175,6 +186,64 @@ const MONEY = {
 }
 
 const SURFACES: Surface[] = [
+  {
+    name: 'a group of connected channels',
+    path: '/channels',
+    routes: {
+      'GET /v1/channels': { data: [channel()] },
+      'GET /v1/providers': { data: [] },
+      'GET /v1/channel-groups': { data: [group(), group({ id: 'grp_b', name: 'Client B', default: false })] },
+    },
+    ui: <ChannelsPage />,
+    ready: () => screen.findByText('Brand on Mastodon'),
+    seen: () => ({
+      'Channels: Add channel': shown(screen.queryByTestId('add-channel')),
+      'Channels: Add group': shown(screen.queryByTestId('new-group')),
+      'Channels: manage an existing channel': button('Actions for Brand on Mastodon'),
+      'Channels: manage an existing group': button('Actions for the group Client B'),
+    }),
+  },
+  {
+    name: 'an empty collection',
+    path: '/posts?collection=col_1',
+    routes: {
+      'GET /v1/collections': { data: [collection()] },
+      'GET /v1/collections/col_1': collection(),
+      'GET /v1/posts': { data: [] },
+      'GET /v1/tags': { data: [] },
+      'GET /v1/channels': { data: [] },
+      'GET /v1/events': { data: [] },
+    },
+    ui: <PostsWorkspace />,
+    ready: () => screen.findByRole('heading', { name: 'Instagram Avatar' }),
+    seen: () => ({
+      'Posts: New post': shown(screen.queryByTestId('new-post')),
+      'Posts: New collection': button('New collection'),
+    }),
+  },
+  {
+    name: 'retry controls of a failed post',
+    path: '/posts',
+    routes: {},
+    ui: (
+      <div data-testid="failed-post">
+        <RetryTarget post={post()} target={target({ status: 'failed' })} />
+        <RetryFailedTargets post={post()} targets={[target({ status: 'failed' })]} />
+      </div>
+    ),
+    ready: () => screen.findByTestId('failed-post'),
+    seen: () => ({
+      'Post: Retry failed targets': button('Retry now') && shown(screen.queryByTestId('retry-failed')),
+    }),
+  },
+  {
+    name: 'a draft post',
+    path: '/posts',
+    routes: { 'GET /v1/posts/pst_1/comments': { data: [] }, 'GET /v1/providers': { data: [] } },
+    ui: <PostActions post={post({ status: 'draft' })} onDeleted={() => {}} />,
+    ready: () => screen.findByTestId('post-actions-row'),
+    seen: () => ({ 'Post: Delete draft': button('Delete') }),
+  },
   {
     name: 'the sections of Settings',
     path: '/settings',
@@ -309,7 +378,7 @@ const SURFACES: Surface[] = [
         onDeleted={() => {}}
       />
     ),
-    ready: () => screen.findByRole('button', { name: 'Duplicate' }),
+    ready: () => screen.findByTestId('post-actions-row'),
     seen: () => ({ 'Post: Duplicate': button('Duplicate'), 'Post: Unpublish': button('Unpublish') }),
   },
   {

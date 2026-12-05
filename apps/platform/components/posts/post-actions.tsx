@@ -107,6 +107,7 @@ export function ShareDialog({
   onOpenChange: (o: boolean) => void
 }) {
   const qc = useQueryClient()
+  const canWrite = useRole().can('posts:write')
   const linksKey = ['post-previews', post.id] as const
   const links = useQuery({ queryKey: linksKey, queryFn: () => api.previewLinks(post.id), enabled: open })
   const comments = useQuery({ queryKey: commentsKey(post.id), queryFn: () => api.postComments(post.id), enabled: open })
@@ -186,46 +187,50 @@ export function ShareDialog({
           <h3 id="share-link-heading" className="text-sm font-semibold">
             Share link
           </h3>
-          {created?.url ? (
-            <div className="grid gap-2">
-              <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 py-1 pr-1 pl-3">
-                <span className="min-w-0 flex-1 truncate font-mono text-xs" data-testid="preview-url">
-                  {created.url}
-                </span>
-                <CopyButton value={created.url} label="Copy link" />
-                <Button asChild size="icon-sm" variant="ghost" aria-label="Open preview">
-                  <a href={created.url} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink />
-                  </a>
+          {canWrite &&
+            (created?.url ? (
+              <div className="grid gap-2">
+                <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 py-1 pr-1 pl-3">
+                  <span className="min-w-0 flex-1 truncate font-mono text-xs" data-testid="preview-url">
+                    {created.url}
+                  </span>
+                  <CopyButton value={created.url} label="Copy link" />
+                  <Button asChild size="icon-sm" variant="ghost" aria-label="Open preview">
+                    <a href={created.url} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink />
+                    </a>
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">Shown only now. Make a new link if you lose it.</p>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="grid gap-1.5 text-sm">
+                  <span>Link expires</span>
+                  <NativeSelect
+                    className="w-36"
+                    value={String(expiry)}
+                    onChange={(e) => setExpiry(Number(e.target.value))}
+                  >
+                    {EXPIRY.map(([v, label]) => (
+                      <option key={v} value={v}>
+                        {label}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </label>
+                <Button
+                  type="button"
+                  disabled={create.isPending}
+                  onClick={() => create.mutate()}
+                  data-testid="create-preview"
+                >
+                  <Link2 /> {create.isPending ? 'Creating...' : 'Create link'}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">Shown only now. Make a new link if you lose it.</p>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="grid gap-1.5 text-sm">
-                <span>Link expires</span>
-                <NativeSelect
-                  className="w-36"
-                  value={String(expiry)}
-                  onChange={(e) => setExpiry(Number(e.target.value))}
-                >
-                  {EXPIRY.map(([v, label]) => (
-                    <option key={v} value={v}>
-                      {label}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-              <Button
-                type="button"
-                disabled={create.isPending}
-                onClick={() => create.mutate()}
-                data-testid="create-preview"
-              >
-                <Link2 /> {create.isPending ? 'Creating...' : 'Create link'}
-              </Button>
-            </div>
+            ))}
+          {!canWrite && links.isSuccess && active.length === 0 && (
+            <p className="text-xs text-muted-foreground">No active links.</p>
           )}
           {active.length > 0 && (
             <ul className="grid gap-1.5" aria-label="Active links">
@@ -236,15 +241,17 @@ export function ShareDialog({
                     Made {timeAgo(l.created_at)} ·{' '}
                     {l.expires_at ? `expires ${formatDateTime(l.expires_at)}` : 'never expires'}
                   </span>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    disabled={revoke.isPending}
-                    onClick={() => revoke.mutate(l.id)}
-                  >
-                    Revoke
-                  </Button>
+                  {canWrite && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      disabled={revoke.isPending}
+                      onClick={() => revoke.mutate(l.id)}
+                    >
+                      Revoke
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -263,9 +270,9 @@ export function ShareDialog({
                 activeId={activeThread}
                 onActivate={setActiveThread}
                 placeOf={placeOf}
-                onReply={(id, body) => reply.mutateAsync({ id, body })}
-                onResolve={(id, resolved) => resolve.mutate({ id, resolved })}
-                onRemove={(c) => removeComment.mutate(c.id)}
+                onReply={canWrite ? (id, body) => reply.mutateAsync({ id, body }) : undefined}
+                onResolve={canWrite ? (id, resolved) => resolve.mutate({ id, resolved }) : undefined}
+                onRemove={canWrite ? (c) => removeComment.mutate(c.id) : undefined}
                 pending={reply.isPending || resolve.isPending || removeComment.isPending}
                 showEmail
               />
@@ -356,11 +363,11 @@ export function PostActions({ post, onDeleted }: { post: Post; onDeleted: () => 
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [unpublishOpen, setUnpublishOpen] = useState(false)
-  const { canWrite } = useRole()
+  const { can } = useRole()
   const { data: providers } = useProviders()
   const blocked = unpublishBlocked(post, providers)
   // A post that went out is history: it stays (the API refuses to delete it), so there is no Delete.
-  const deletable = !wentOut(post)
+  const deletable = can('posts:delete') && !wentOut(post)
   const comments = useQuery({ queryKey: commentsKey(post.id), queryFn: () => api.postComments(post.id) })
   // Open threads (a thread's first comment, not resolved): the badge counts what still needs an answer.
   const feedbackCount = (comments.data?.data ?? NO_COMMENTS).filter((c) => !c.parent_id && !c.resolved_at).length
@@ -419,18 +426,20 @@ export function PostActions({ post, onDeleted }: { post: Post; onDeleted: () => 
             </span>
           )}
         </Button>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          aria-label="Duplicate"
-          disabled={duplicate.isPending}
-          onClick={() => duplicate.mutate()}
-          data-testid="post-duplicate"
-        >
-          <Copy />
-        </Button>
-        {canWrite && canUnpublish(post) && (
+        {can('posts:write') && (
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Duplicate"
+            disabled={duplicate.isPending}
+            onClick={() => duplicate.mutate()}
+            data-testid="post-duplicate"
+          >
+            <Copy />
+          </Button>
+        )}
+        {can('posts:publish') && canUnpublish(post) && (
           <Button
             type="button"
             size="icon-sm"
@@ -458,7 +467,7 @@ export function PostActions({ post, onDeleted }: { post: Post; onDeleted: () => 
           </Button>
         )}
       </div>
-      {unpublishOpen && <UnpublishDialog post={post} onClose={() => setUnpublishOpen(false)} />}
+      {can('posts:publish') && unpublishOpen && <UnpublishDialog post={post} onClose={() => setUnpublishOpen(false)} />}
       {shareOpen && <ShareDialog post={post} open={shareOpen} onOpenChange={setShareOpen} />}
       <ConfirmDialog
         open={deleteOpen && deletable}

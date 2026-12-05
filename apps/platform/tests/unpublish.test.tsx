@@ -9,7 +9,7 @@ import { TargetStatus } from '@/components/posts/target-status'
 import { canUnpublish, unpublishBlocked } from '@/lib/posts'
 
 import { post, provider, target } from './fixtures'
-import { mockApi, renderWithProviders } from './utils'
+import { mockApi, renderWithProviders, sessionFixture } from './utils'
 
 const out = (over = {}) =>
   post({
@@ -46,12 +46,12 @@ describe('unpublish', () => {
 
   it('confirm dialog lists channels and sends the picked ones', async () => {
     const api = mockApi({
-      'GET /v1/session': { mode: 'local', role: 'owner' },
+      'GET /v1/session': sessionFixture('local'),
       'GET /v1/posts/pst_1/comments': { data: [] },
       'POST /v1/posts/pst_1/unpublish': out({ unpublished_at: '2026-01-03T10:00:00Z' }),
     })
 
-    renderWithProviders(<PostActions post={out()} onDeleted={() => {}} />)
+    renderWithProviders(<PostActions post={out()} onDeleted={() => {}} />, { mode: 'local' })
     await userEvent.click(await screen.findByTestId('post-unpublish'))
     const boxes = await screen.findAllByRole('checkbox')
 
@@ -74,11 +74,11 @@ describe('unpublish', () => {
     expect(unpublishBlocked(ig, [standalone])).toMatch(/Instagram \(Standalone\) can't delete posts/)
     expect(unpublishBlocked(ig, undefined)).toBe('')
     mockApi({
-      'GET /v1/session': { mode: 'local', role: 'owner' },
+      'GET /v1/session': sessionFixture('local'),
       'GET /v1/posts/pst_1/comments': { data: [] },
       'GET /v1/providers': { data: [standalone] },
     })
-    renderWithProviders(<PostActions post={ig} onDeleted={() => {}} />)
+    renderWithProviders(<PostActions post={ig} onDeleted={() => {}} />, { mode: 'local' })
     const button = await screen.findByTestId('post-unpublish')
 
     await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'))
@@ -95,13 +95,13 @@ describe('unpublish', () => {
       ],
     })
     const api = mockApi({
-      'GET /v1/session': { mode: 'local', role: 'owner' },
+      'GET /v1/session': sessionFixture('local'),
       'GET /v1/posts/pst_1/comments': { data: [] },
       'GET /v1/providers': { data: [provider(), standalone] },
       'POST /v1/posts/pst_1/unpublish': mixed,
     })
 
-    renderWithProviders(<PostActions post={mixed} onDeleted={() => {}} />)
+    renderWithProviders(<PostActions post={mixed} onDeleted={() => {}} />, { mode: 'local' })
     await userEvent.click(await screen.findByTestId('post-unpublish'))
     await waitFor(() => expect(screen.getAllByRole('checkbox')[1]).toBeDisabled())
     await userEvent.click(screen.getByRole('button', { name: 'Unpublish' }))
@@ -110,8 +110,8 @@ describe('unpublish', () => {
   })
 
   it('hides Unpublish for viewers', async () => {
-    mockApi({ 'GET /v1/session': { mode: 'local', role: 'viewer' }, 'GET /v1/posts/pst_1/comments': { data: [] } })
-    renderWithProviders(<PostActions post={out()} onDeleted={() => {}} />)
+    mockApi({ 'GET /v1/posts/pst_1/comments': { data: [] } })
+    renderWithProviders(<PostActions post={out()} onDeleted={() => {}} />, { role: 'viewer' })
     await screen.findByTestId('post-preview')
     await waitFor(() => expect(screen.queryByTestId('post-unpublish')).toBeNull())
   })
@@ -128,7 +128,7 @@ describe('unpublish', () => {
     })
 
     mockApi({
-      'GET /v1/session': { mode: 'local', role: 'owner' },
+      'GET /v1/session': sessionFixture('local'),
       'GET /v1/posts/pst_1/metrics': {
         data: [
           {
