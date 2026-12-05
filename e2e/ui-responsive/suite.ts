@@ -116,7 +116,7 @@ export function responsiveSuite(mode: 'local' | 'cloud') {
             ]
 
             if (r.name === 'channels' || r.name === 'composer counters') {
-              found.push(...top.truncated.map((label) => `Truncated channel name: ${label}`))
+              found.push(...top.truncated.map((label) => `Truncated channel name: ${label.text} (${label.selector})`))
             } else if (top.truncated.length) {
               console.info(`${r.name} @${vp.width}: ${top.truncated.length} truncated without a title`)
             }
