@@ -14,7 +14,7 @@ test.describe('channels', () => {
     await ready(page, 'Channels')
     const custom = page.getByTestId('channels-custom')
 
-    expect(await custom.getByTestId('channel-row').count()).toBeGreaterThanOrEqual(4)
+    await expect.poll(() => custom.getByTestId('channel-row').count()).toBeGreaterThanOrEqual(4)
     await expect(row(page, 'Company blog')).toContainText('Connected')
     await expect(row(page, 'Old account')).toContainText('Disabled')
     await expect(page.getByRole('region', { name: 'Your own automation' })).toBeVisible()
