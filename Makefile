@@ -127,11 +127,14 @@ GOSEC ?= go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0
 GOSEC_EXCLUDE := G104,G101,G204,G304
 SEMGREP_IMAGE := semgrep/semgrep:1.182.0@sha256:4a34048c04fef049f71665047f074cffb00cc3d89482f965a5cd151d589237af
 SEMGREP_RULES := p/javascript p/typescript p/react p/nextjs p/python p/secrets
+# Linked worktrees point to Git metadata outside the checkout; keep both paths valid inside the scanner.
+SEMGREP_GIT_DIR = $(shell git rev-parse --path-format=absolute --git-common-dir)
 
 security: ## Static security scan: gosec (Go), Semgrep (TS/JS, Python; secrets in every file); CI runs the same
 	cd apps/api && $(GOSEC) -quiet -exclude=$(GOSEC_EXCLUDE) ./...
 	cd apps/cli && $(GOSEC) -quiet -exclude=$(GOSEC_EXCLUDE) ./...
-	docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR):/src" -w /src $(SEMGREP_IMAGE) \
+	docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp -e SEMGREP_SRC_DIRECTORY="$(CURDIR)" -v "$(CURDIR):$(CURDIR):ro" \
+		-v "$(SEMGREP_GIT_DIR):$(SEMGREP_GIT_DIR):ro" -w "$(CURDIR)" $(SEMGREP_IMAGE) \
 		semgrep scan --metrics=off --error --quiet $(addprefix --config ,$(SEMGREP_RULES))
 
 gen: ## Regenerate sqlc queries, dashboard API types and the TypeScript SDK schema
