@@ -417,7 +417,7 @@ const ChannelRow = memo(function ChannelRow({
         </span>
         <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
           {/* The avatar already carries the platform mark: the handle is enough (the platform name without one). */}
-          <span className="truncate">{channel.handle || provider?.name || channel.provider}</span>
+          <span className="wrap-anywhere">{channel.handle || provider?.name || channel.provider}</span>
           {profile && (
             // The label goes on the Button so its tooltip shows it; asChild passes it on to the link.
             <Button
