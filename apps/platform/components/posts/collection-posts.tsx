@@ -261,7 +261,7 @@ export function CollectionPosts({ id, onNewCollection }: { id: string; onNewColl
 
   useRefetchOnForeignChange(refetch)
 
-  const { canWrite } = useRole()
+  const canWrite = useRole().can('posts:write')
   // Links to a post keep this view (collection, filters) behind its sheet.
   const linkQuery = useMemo(() => postsQuery(params, id), [params, id])
   const rowActions = usePostRowActions(linkQuery)
@@ -500,9 +500,11 @@ export function CollectionPosts({ id, onNewCollection }: { id: string; onNewColl
                 <FolderPlus /> <span className="max-sm:sr-only">New collection</span>
               </Button>
             )}
-            <Button size="sm" onClick={() => compose.setOpen(true)} disabled={c.archived} data-testid="new-post">
-              <Plus /> New post
-            </Button>
+            {canWrite && (
+              <Button size="sm" onClick={() => compose.setOpen(true)} disabled={c.archived} data-testid="new-post">
+                <Plus /> New post
+              </Button>
+            )}
           </div>
         </div>
         {/* Only with posts: an empty collection says so in the list below. */}
@@ -645,7 +647,7 @@ export function CollectionPosts({ id, onNewCollection }: { id: string; onNewColl
       </div>
 
       {rowActions.dialogs}
-      {compose.used && <Composer open={compose.open} onOpenChange={compose.setOpen} collectionId={c.id} />}
+      {canWrite && compose.used && <Composer open={compose.open} onOpenChange={compose.setOpen} collectionId={c.id} />}
       {settings.used && <CollectionSettingsSheet collection={c} open={settings.open} onOpenChange={settings.setOpen} />}
     </div>
   )

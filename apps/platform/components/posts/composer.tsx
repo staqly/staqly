@@ -91,6 +91,7 @@ import {
   useChannels,
   useCollections,
   useProviders,
+  useRole,
   useMode,
   useTags,
   useXPosts,
@@ -1298,6 +1299,7 @@ function SentAlert({ failed, total, onShow }: { failed: number; total: number; o
 }
 
 function ComposerFooter({
+  canEdit,
   post,
   locked,
   sent,
@@ -1316,6 +1318,7 @@ function ComposerFooter({
   onApplySchedule,
   onApplyLive,
 }: {
+  canEdit: boolean
   post?: Post
   locked: boolean
   /** Sent and failed somewhere: its time is history, failed channels are retried one by one in Insights. */
@@ -1349,6 +1352,10 @@ function ComposerFooter({
     if (!nowBlocked) {
       onSave('now')
     }
+  }
+
+  if (!canEdit) {
+    return null
   }
 
   return (
@@ -1565,6 +1572,7 @@ const editedFields = (p: Post) =>
   ])
 
 export function ComposerForm({ post: latest, ...props }: ComposerProps) {
+  const canEdit = useRole().can('posts:write')
   // The version the fields were loaded from, or this form last saved (a write that survived a failed scheduling
   // step): every save is based on it. A newer one arriving from elsewhere never moves it under typed fields.
   const [base, setBase] = useState(latest)
@@ -1585,6 +1593,7 @@ export function ComposerForm({ post: latest, ...props }: ComposerProps) {
       {...props}
       post={post}
       base={base}
+      canEdit={canEdit}
       onBase={(p, reload) => {
         setBase(p)
 
@@ -1597,6 +1606,7 @@ export function ComposerForm({ post: latest, ...props }: ComposerProps) {
 }
 
 function ComposerBody({
+  canEdit,
   collectionId,
   post,
   base,
@@ -1607,6 +1617,7 @@ function ComposerBody({
   headerActions,
   onDone,
 }: ComposerProps & {
+  canEdit: boolean
   /** The version of the post the fields hold; `post` is the newest one known (its status, its channels' state). */
   base?: Post
   /** The fields are now based on `p`; `reload` starts them over from it. */
@@ -1893,7 +1904,7 @@ function ComposerBody({
   })
 
   const [tab, setTab] = useState<string>(initialTab ?? 'all')
-  const locked = !!post && isLocked(post)
+  const locked = !canEdit || (!!post && isLocked(post))
 
   useConvertedMedia(media, pickedPlatforms, setMedia, locked)
   // Sent and failed on some channels: its time is history; each failed channel is retried in Insights.
@@ -2069,7 +2080,7 @@ function ComposerBody({
         e.preventDefault()
 
         // Whatever submits the form (a key, a button) sends nothing the buttons would not: not twice, not half.
-        if (busy || !canSend) {
+        if (!canEdit || busy || !canSend) {
           return
         }
 
@@ -2465,6 +2476,7 @@ function ComposerBody({
       </Tabs>
       {preview}
       <ComposerFooter
+        canEdit={canEdit}
         post={post}
         locked={locked}
         sent={sent}

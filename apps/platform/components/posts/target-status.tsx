@@ -11,7 +11,7 @@ import { formatDateTime, timeAgo } from '@/lib/format'
 import { toastApiError } from '@/lib/notify'
 import { splitDeliveryError } from '@/lib/posts'
 import { retryToast } from '@/lib/publish-undo'
-import { invalidateAfterPostChange, syncPostInCache } from '@/lib/queries'
+import { invalidateAfterPostChange, syncPostInCache, useRole } from '@/lib/queries'
 import { safeHttpUrl } from '@/lib/safe'
 import { DELETED_META, status, UNPUBLISHED_META } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -49,6 +49,7 @@ function DeliveryError({ error, compact }: { error: string; compact?: boolean })
 
 /** Retry for a channel that failed: queues it again. */
 export function RetryTarget({ post, target, className }: { post: Post; target: PostTarget; className?: string }) {
+  const canPublish = useRole().can('posts:publish')
   const qc = useQueryClient()
   const retry = useMutation({
     mutationFn: () => api.retryTarget(post.id, target.channel_id),
@@ -59,6 +60,10 @@ export function RetryTarget({ post, target, className }: { post: Post; target: P
     },
     onError: (e) => toastApiError(e),
   })
+
+  if (!canPublish) {
+    return null
+  }
 
   return (
     <Button
@@ -76,6 +81,7 @@ export function RetryTarget({ post, target, className }: { post: Post; target: P
 
 /** Retry now for every failed channel of the post at once (one request each), for a post sent to many. */
 export function RetryFailedTargets({ post, targets }: { post: Post; targets: PostTarget[] }) {
+  const canPublish = useRole().can('posts:publish')
   const qc = useQueryClient()
   const retry = useMutation({
     mutationFn: async () => {
@@ -114,6 +120,10 @@ export function RetryFailedTargets({ post, targets }: { post: Post; targets: Pos
       toastApiError(e)
     },
   })
+
+  if (!canPublish) {
+    return null
+  }
 
   return (
     <Button

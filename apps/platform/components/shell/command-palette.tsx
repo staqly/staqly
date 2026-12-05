@@ -128,14 +128,16 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Actions">
-            <CommandItem
-              onSelect={() => {
-                onOpenChange(false)
-                openCreateCollection()
-              }}
-            >
-              <Plus /> New collection
-            </CommandItem>
+            {can('collections:write') && (
+              <CommandItem
+                onSelect={() => {
+                  onOpenChange(false)
+                  openCreateCollection()
+                }}
+              >
+                <Plus /> New collection
+              </CommandItem>
+            )}
             <CommandItem
               onSelect={() => {
                 onOpenChange(false)

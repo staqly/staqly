@@ -169,6 +169,20 @@ func TestMastodonConnect(t *testing.T) {
 	}
 }
 
+func TestMastodonOAuthChecksStoredToken(t *testing.T) {
+	f := useFakeMastodon(t)
+	provider, _ := Get("mastodon")
+	creds := Credentials{"instance": f.srv.URL, "access_token": "tok", "extra": "keep"}
+	checked, err := provider.Refresh(t.Context(), App{}, creds)
+	if err != nil || checked["extra"] != "keep" || checked["access_token"] != creds["access_token"] {
+		t.Fatalf("valid token: got %v, error %v", checked, err)
+	}
+	creds["access_token"] = "revoked"
+	if _, err := provider.Refresh(t.Context(), App{}, creds); !errors.Is(err, ErrReauth) {
+		t.Fatalf("revoked token: got %v, want ErrReauth", err)
+	}
+}
+
 func TestMastodonPublish(t *testing.T) {
 	f := useFakeMastodon(t)
 	e, _ := Get("mastodon_token")

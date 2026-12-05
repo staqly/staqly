@@ -42,7 +42,7 @@ describe('data and privacy', () => {
     expect(hint.textContent).toMatch(/choose Delete \(the bin icon at the top of the post\)/)
 
     // The post's action row does carry that Delete button.
-    renderWithProviders(<PostActions post={post({ id: 'pst_1' })} onDeleted={() => {}} />)
+    renderWithProviders(<PostActions post={post({ id: 'pst_1' })} onDeleted={() => {}} />, { mode: 'local' })
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
   })
 })

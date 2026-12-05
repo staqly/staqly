@@ -22,8 +22,8 @@ export interface FeedbackThreadsProps {
   onActivate: (id: string | null) => void
   /** Where a passage is: "Comment 1 on LinkedIn". */
   placeOf: (root: PostComment) => string
-  onReply: (threadId: string, body: string) => Promise<unknown>
-  onResolve: (threadId: string, resolved: boolean) => void
+  onReply?: (threadId: string, body: string) => Promise<unknown>
+  onResolve?: (threadId: string, resolved: boolean) => void
   onRemove?: (comment: PostComment) => void
   pending?: boolean
   /** The team sees reviewers' emails. */
@@ -118,6 +118,10 @@ const ThreadItem = memo(function ThreadItem({
   const [error, setError] = useState('')
   const resolved = !!root.resolved_at
   const send = async () => {
+    if (!onReply) {
+      return
+    }
+
     if (!body.trim()) {
       setError('Write a reply.')
 
@@ -197,7 +201,7 @@ const ThreadItem = memo(function ThreadItem({
           ))}
         </ul>
       )}
-      {replying && (
+      {onReply && replying && (
         <div className="grid gap-2">
           <Textarea
             rows={2}
@@ -228,28 +232,30 @@ const ThreadItem = memo(function ThreadItem({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-1">
-        {!replying && !resolved && (
+        {onReply && !replying && !resolved && (
           <Button type="button" size="sm" variant="ghost" onClick={() => setReplying(true)}>
             <MessageSquareReply /> Reply
           </Button>
         )}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={pending}
-          onClick={() => onResolve(root.id, !resolved)}
-        >
-          {resolved ? (
-            <>
-              <RotateCcw /> Reopen
-            </>
-          ) : (
-            <>
-              <Check /> Resolve
-            </>
-          )}
-        </Button>
+        {onResolve && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={pending}
+            onClick={() => onResolve(root.id, !resolved)}
+          >
+            {resolved ? (
+              <>
+                <RotateCcw /> Reopen
+              </>
+            ) : (
+              <>
+                <Check /> Resolve
+              </>
+            )}
+          </Button>
+        )}
         {resolved && root.resolved_by && (
           <span className="text-xs text-muted-foreground">Resolved by {root.resolved_by}</span>
         )}

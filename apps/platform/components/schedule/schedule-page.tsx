@@ -16,7 +16,17 @@ import {
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  createContext,
+  memo,
+  useContext,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import { ErrorState } from '@/components/common/error-state'
 import { PageIcon, pageSubtitle } from '@/components/common/page-header'
@@ -44,6 +54,7 @@ import {
   usePostsInfinite,
   useRefetchOnForeignChange,
   useRefreshDuePosts,
+  useRole,
   useSchedules,
 } from '@/lib/queries'
 import { safeCssColor } from '@/lib/safe'
@@ -105,6 +116,7 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const NO_POSTS: Post[] = []
 const NO_SLOTS: ScheduleSlot[] = []
 const NO_LOOKS = new Map<string, CollectionLook>()
+const CanSchedule = createContext(false)
 const DRAG_TYPE = 'application/x-staqly-post'
 /** Height of one hour on the grid, in px (h-20), and of the sticky day header row (h-16). */
 const ROW_PX = 80
@@ -193,7 +205,8 @@ const Entry = memo(function Entry({
       : (scheduleState(post) ?? 'scheduled')
   const tone = TONES[STATE_TONE[state]]
   const StateIcon = STATE_ICON[state]
-  const draggable = variant === 'cell' && canReschedule(post)
+  const canSchedule = useContext(CanSchedule)
+  const draggable = canSchedule && variant === 'cell' && canReschedule(post)
   const color = safeCssColor(collectionColor)
   const time = formatTime(new Date(post.publish_at!))
   const muted = state === 'published'
@@ -322,7 +335,7 @@ function Slot({
   className,
   children,
   onDrop,
-  onAdd,
+  onAdd: add,
   addLabel,
   testId,
   past,
@@ -339,7 +352,9 @@ function Slot({
   /** Where "+" sits: top right (month days, beside the date) or bottom right (hour cells, under the cards). */
   addAt?: 'top' | 'bottom'
 }) {
-  const drop = useDrop(onDrop, !past)
+  const canSchedule = useContext(CanSchedule)
+  const onAdd = canSchedule ? add : undefined
+  const drop = useDrop(onDrop, canSchedule && !past)
 
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- keyboards use the slot-add button inside
@@ -450,6 +465,7 @@ function NowText() {
 }
 
 export function SchedulePage() {
+  const canSchedule = useRole().can('posts:publish')
   const params = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -756,14 +772,16 @@ export function SchedulePage() {
         </DropdownMenu>
         {/* The page's main action, as on Posts: a post for the next full hour, through the same dialog as "+" on a
             slot (pick a draft or write one). Just the icon on phones. */}
-        <Button
-          size="sm"
-          className="h-8 pointer-coarse:h-10 max-sm:w-8 max-sm:px-0 max-sm:pointer-coarse:w-10"
-          onClick={() => setSlot(nextFullHour(Date.now()))}
-          data-testid="schedule-new-post"
-        >
-          <Plus /> <span className="max-sm:sr-only">New post</span>
-        </Button>
+        {canSchedule && (
+          <Button
+            size="sm"
+            className="h-8 pointer-coarse:h-10 max-sm:w-8 max-sm:px-0 max-sm:pointer-coarse:w-10"
+            onClick={() => setSlot(nextFullHour(Date.now()))}
+            data-testid="schedule-new-post"
+          >
+            <Plus /> <span className="max-sm:sr-only">New post</span>
+          </Button>
+        )}
       </div>
     </div>
   )
@@ -806,8 +824,13 @@ export function SchedulePage() {
         <CalendarClock className="size-4 text-blue-600 dark:text-blue-400" aria-hidden /> Nothing scheduled this {unit}
       </span>
       <span className="text-muted-foreground">
-        Click + on a future slot to schedule a draft or write a post for that time, or give a collection a schedule that
-        publishes its drafts for you. Staqly sends every post at its time.
+        {canSchedule && (
+          <>
+            Click + on a future slot to schedule a draft or write a post for that time, or give a collection a schedule
+            that publishes its drafts for you.{' '}
+          </>
+        )}
+        Staqly sends every post at its time.
       </span>
     </div>
   )
@@ -866,9 +889,9 @@ export function SchedulePage() {
         {header}
         {empty && emptyState}
       </div>
-      {body}
+      <CanSchedule value={canSchedule}>{body}</CanSchedule>
       {sheet}
-      {slot && <SlotScheduleDialog at={slot} onOpenChange={(o) => !o && setSlot(null)} />}
+      {canSchedule && slot && <SlotScheduleDialog at={slot} onOpenChange={(o) => !o && setSlot(null)} />}
     </div>
   )
 }

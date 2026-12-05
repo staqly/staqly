@@ -64,7 +64,7 @@ import { formatDateTime, monthDayFormat, parseDate, pluralize, timeAgo } from '@
 import { LINKS_HELP, LINKS_LABELS, type LinksMode } from '@/lib/links'
 import { namedErrorToast, namedToast, toastApiError } from '@/lib/notify'
 import { ProviderIcon } from '@/lib/providers'
-import { qk, refetchPostListsFromStart, useChannelGroups, useChannels, useProviders } from '@/lib/queries'
+import { qk, refetchPostListsFromStart, useChannelGroups, useChannels, useProviders, useRole } from '@/lib/queries'
 import { safeHttpUrl } from '@/lib/safe'
 import { TONES } from '@/lib/tones'
 import { cn } from '@/lib/utils'
@@ -374,7 +374,7 @@ const ChannelRow = memo(function ChannelRow({
   draggable?: boolean
   /** One of its actions is running. */
   busy?: boolean
-  on: RowActions
+  on?: RowActions
 }) {
   const [dragging, setDragging] = useState(false)
   const profile = channel.profile_url ? safeHttpUrl(channel.profile_url) : null
@@ -441,8 +441,8 @@ const ChannelRow = memo(function ChannelRow({
             <button
               type="button"
               data-testid="channel-renew-by"
-              disabled={busy}
-              onClick={() => on.renew(channel)}
+              disabled={!on || busy}
+              onClick={() => on?.renew(channel)}
               className={cn(
                 'relative rounded-sm text-left text-xs underline underline-offset-2 outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5',
                 TONES.warning.text,
@@ -471,87 +471,89 @@ const ChannelRow = memo(function ChannelRow({
       <div className="max-sm:col-start-2 max-sm:row-start-2">
         <ChannelActivityLine activity={channel.activity} />
       </div>
-      <div className="flex items-center gap-1.5 max-sm:col-start-3 max-sm:row-start-1">
-        {channel.status === 'needs_reconnect' && (
-          <Button size="sm" onClick={() => on.reconnect(channel)}>
-            <PlugZap /> Reconnect
-          </Button>
-        )}
-        {renewBy && (
-          <Button
-            size="sm"
-            variant="outline"
-            className="max-sm:hidden"
-            disabled={busy}
-            onClick={() => on.renew(channel)}
-          >
-            <KeyRound /> Renew
-          </Button>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="icon" variant="ghost" aria-label={`Actions for ${channel.name}`}>
-              <Ellipsis />
+      {on && (
+        <div className="flex items-center gap-1.5 max-sm:col-start-3 max-sm:row-start-1">
+          {channel.status === 'needs_reconnect' && (
+            <Button size="sm" onClick={() => on.reconnect(channel)}>
+              <PlugZap /> Reconnect
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => on.settings(channel)}>
-              <Pencil /> Settings
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => on.test(channel)} disabled={busy}>
-              <RefreshCw /> Test connection
-            </DropdownMenuItem>
-            {channel.status !== 'needs_reconnect' && (
-              <DropdownMenuItem onSelect={() => on.toggle(channel)} disabled={busy}>
-                <Power /> {channel.status === 'disabled' ? 'Enable' : 'Disable'}
+          )}
+          {renewBy && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="max-sm:hidden"
+              disabled={busy}
+              onClick={() => on.renew(channel)}
+            >
+              <KeyRound /> Renew
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon" variant="ghost" aria-label={`Actions for ${channel.name}`}>
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => on.settings(channel)}>
+                <Pencil /> Settings
               </DropdownMenuItem>
-            )}
-            {channel.status === 'needs_reconnect' && (
-              <DropdownMenuItem onSelect={() => on.reconnect(channel)}>
-                <PlugZap /> Reconnect
+              <DropdownMenuItem onSelect={() => on.test(channel)} disabled={busy}>
+                <RefreshCw /> Test connection
               </DropdownMenuItem>
-            )}
-            {channel.status === 'connected' && channel.renew_by && (
-              <DropdownMenuItem onSelect={() => on.renew(channel)} disabled={busy}>
-                <KeyRound /> Renew sign-in
-              </DropdownMenuItem>
-            )}
-            {channel.status !== 'needs_reconnect' &&
-              provider?.auth !== 'oauth2' &&
-              (provider?.credential_fields?.length ?? 0) > 0 && (
-                <DropdownMenuItem onSelect={() => on.reconnect(channel)}>
-                  <Settings2 /> Edit connection
+              {channel.status !== 'needs_reconnect' && (
+                <DropdownMenuItem onSelect={() => on.toggle(channel)} disabled={busy}>
+                  <Power /> {channel.status === 'disabled' ? 'Enable' : 'Disable'}
                 </DropdownMenuItem>
               )}
-            {groups.length > 1 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
-                    <FolderInput /> Move to group
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    {groups.map((g) => (
-                      <DropdownMenuItem
-                        key={g.id}
-                        disabled={busy || g.id === channel.group_id}
-                        onSelect={() => on.move(channel, g)}
-                      >
-                        {g.id === channel.group_id ? <Check /> : <span aria-hidden className="size-4" />}
-                        {g.name}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-              </>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => on.remove(channel)}>
-              <Trash2 /> Remove
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+              {channel.status === 'needs_reconnect' && (
+                <DropdownMenuItem onSelect={() => on.reconnect(channel)}>
+                  <PlugZap /> Reconnect
+                </DropdownMenuItem>
+              )}
+              {channel.status === 'connected' && channel.renew_by && (
+                <DropdownMenuItem onSelect={() => on.renew(channel)} disabled={busy}>
+                  <KeyRound /> Renew sign-in
+                </DropdownMenuItem>
+              )}
+              {channel.status !== 'needs_reconnect' &&
+                provider?.auth !== 'oauth2' &&
+                (provider?.credential_fields?.length ?? 0) > 0 && (
+                  <DropdownMenuItem onSelect={() => on.reconnect(channel)}>
+                    <Settings2 /> Edit connection
+                  </DropdownMenuItem>
+                )}
+              {groups.length > 1 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                      <FolderInput /> Move to group
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      {groups.map((g) => (
+                        <DropdownMenuItem
+                          key={g.id}
+                          disabled={busy || g.id === channel.group_id}
+                          onSelect={() => on.move(channel, g)}
+                        >
+                          {g.id === channel.group_id ? <Check /> : <span aria-hidden className="size-4" />}
+                          {g.name}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                </>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => on.remove(channel)}>
+                <Trash2 /> Remove
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
     </li>
   )
 })
@@ -647,8 +649,41 @@ const groupHref = (g: ChannelGroup) => (g.default ? '/channels' : `/channels?gro
 const paneRow =
   'flex min-h-9 items-center gap-2 rounded-lg py-1.5 pr-2.5 pl-2 text-sm transition-colors hover:bg-muted pointer-coarse:min-h-10 pointer-coarse:pr-10'
 
+function GroupActions({
+  group,
+  onEdit,
+  onDelete,
+  className,
+}: {
+  group: ChannelGroup
+  onEdit: () => void
+  onDelete: () => void
+  className: string
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon-sm" variant="ghost" aria-label={`Actions for the group ${group.name}`} className={className}>
+          <Ellipsis />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem onSelect={onEdit}>
+          <Pencil /> Edit
+        </DropdownMenuItem>
+        {!group.default && (
+          <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+            <Trash2 /> Delete group
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 /** One group in the pane: its icon, name and channel count, a menu, and a drop target for channel rows. */
 function GroupRow({
+  canManage,
   group,
   count,
   active,
@@ -656,6 +691,7 @@ function GroupRow({
   onDelete,
   onDropChannel,
 }: {
+  canManage: boolean
   group: ChannelGroup
   count: number
   active: boolean
@@ -670,7 +706,7 @@ function GroupRow({
     <li
       className={cn('group/row relative rounded-lg', drop.over && 'bg-brand-soft/40 ring-2 ring-brand/50')}
       data-testid="channel-group"
-      {...drop.props}
+      {...(canManage ? drop.props : undefined)}
     >
       <Link
         prefetch={false}
@@ -683,38 +719,30 @@ function GroupRow({
           <GroupIcon group={group} className="size-4" />
         </span>
         <span className="min-w-0 flex-1 truncate">{group.name}</span>
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums group-focus-within/row:invisible group-hover/row:invisible pointer-coarse:visible">
+        <span
+          className={cn(
+            'shrink-0 text-xs text-muted-foreground tabular-nums',
+            canManage && 'group-focus-within/row:invisible group-hover/row:invisible pointer-coarse:visible',
+          )}
+        >
           {count}
         </span>
       </Link>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={`Actions for the group ${group.name}`}
-            className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100"
-          >
-            <Ellipsis />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem onSelect={onEdit}>
-            <Pencil /> Edit
-          </DropdownMenuItem>
-          {!group.default && (
-            <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-              <Trash2 /> Delete group
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {canManage && (
+        <GroupActions
+          group={group}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100"
+        />
+      )}
     </li>
   )
 }
 
 /** The groups pane, like the collections pane of Posts: every group with its count, Default first. */
 function GroupsPane({
+  canManage,
   groups,
   counts,
   selected,
@@ -723,6 +751,7 @@ function GroupsPane({
   onDelete,
   onDropChannel,
 }: {
+  canManage: boolean
   groups: ChannelGroup[]
   counts: Map<string, number>
   selected: string
@@ -741,13 +770,16 @@ function GroupsPane({
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Folder className="size-4 text-muted-foreground" aria-hidden /> Groups
         </h2>
-        <Button size="sm" variant="outline" onClick={onCreate} data-testid="new-group">
-          <Plus /> New group
-        </Button>
+        {canManage && (
+          <Button size="sm" variant="outline" onClick={onCreate} data-testid="new-group">
+            <Plus /> New group
+          </Button>
+        )}
       </div>
       <ul className="grid min-h-0 flex-1 content-start gap-0.5 overflow-y-auto overscroll-contain p-2">
         {groups.map((g) => (
           <GroupRow
+            canManage={canManage}
             key={g.id}
             group={g}
             count={counts.get(g.id) ?? 0}
@@ -767,10 +799,12 @@ function GroupsStrip({
   groups,
   selected,
   onCreate,
+  actions,
 }: {
   groups: ChannelGroup[]
   selected: string
-  onCreate: () => void
+  onCreate?: () => void
+  actions?: React.ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const fade = useScrollFade(ref)
@@ -790,20 +824,25 @@ function GroupsStrip({
   )
 
   return (
-    <nav aria-label="Channel groups" className="border-b md:hidden" data-testid="groups-strip">
+    <nav aria-label="Channel groups" className="flex items-center border-b md:hidden" data-testid="groups-strip">
       <div
         ref={ref}
         data-fade={fade.fade ?? undefined}
-        className={cn('scrollbar-none flex items-center gap-1.5 overflow-x-auto px-4 py-2', fade.className)}
+        className={cn(
+          'scrollbar-none flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-4 py-2',
+          fade.className,
+        )}
       >
-        <button
-          type="button"
-          onClick={onCreate}
-          aria-label="New group"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full border text-muted-foreground pointer-coarse:size-10"
-        >
-          <Plus className="size-4" />
-        </button>
+        {onCreate && (
+          <button
+            type="button"
+            onClick={onCreate}
+            aria-label="New group"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border text-muted-foreground pointer-coarse:size-10"
+          >
+            <Plus className="size-4" />
+          </button>
+        )}
         {groups.map((g) =>
           chip(
             g,
@@ -814,6 +853,7 @@ function GroupsStrip({
           ),
         )}
       </div>
+      {actions}
     </nav>
   )
 }
@@ -824,6 +864,7 @@ function GroupsStrip({
  * on /channels?group=<id>.
  */
 export function ChannelsPage() {
+  const canManage = useRole().can('channels:manage')
   const channels = useChannels()
   const providers = useProviders()
   const search = useSearchParams()
@@ -996,9 +1037,9 @@ export function ChannelsPage() {
       channel={c}
       provider={providerById.get(c.provider)}
       groups={channelGroups}
-      draggable={byGroups}
+      draggable={byGroups && canManage}
       busy={busyId === c.id}
-      on={rowActions}
+      on={canManage ? rowActions : undefined}
     />
   )
 
@@ -1008,6 +1049,7 @@ export function ChannelsPage() {
     <div className="flex min-h-0 flex-1 flex-col md:flex-row" data-testid="channels-workspace">
       {byGroups && (
         <GroupsPane
+          canManage={canManage}
           groups={channelGroups}
           counts={counts}
           selected={groupFilter}
@@ -1022,27 +1064,46 @@ export function ChannelsPage() {
         />
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        {byGroups && <GroupsStrip groups={channelGroups} selected={groupFilter} onCreate={() => setNaming({})} />}
+        {byGroups && (
+          <GroupsStrip
+            groups={channelGroups}
+            selected={groupFilter}
+            onCreate={canManage ? () => setNaming({}) : undefined}
+            actions={
+              canManage &&
+              openGroup && (
+                <GroupActions
+                  group={openGroup}
+                  onEdit={() => setNaming({ group: openGroup })}
+                  onDelete={() => setDeleting(openGroup)}
+                  className="mr-4 size-10 shrink-0"
+                />
+              )
+            }
+          />
+        )}
         <PageContainer>
           <PageHeader
             title={openGroup?.name ?? 'Channels'}
             icon={openGroup ? <GroupIcon group={openGroup} className="size-4" /> : <Share2 className="size-4" />}
             description="The accounts your posts go to: connect as many per platform as you need; every post picks its channels."
             actions={
-              <>
-                <ConnectLinkButton />
-                {!byGroups && (
-                  <Button variant="outline" onClick={() => setNaming({})} data-testid="new-group">
-                    <FolderPlus /> New group
-                  </Button>
-                )}
-                {/* Without a channel yet, the empty state below holds the one Add channel. */}
-                {!!all?.length && (
-                  <Button onClick={() => add.setOpen(true)} data-testid="add-channel">
-                    <Plus /> Add channel
-                  </Button>
-                )}
-              </>
+              canManage && (
+                <>
+                  <ConnectLinkButton />
+                  {!byGroups && (
+                    <Button variant="outline" onClick={() => setNaming({})} data-testid="new-group">
+                      <FolderPlus /> New group
+                    </Button>
+                  )}
+                  {/* The ungrouped empty state has its own Add channel button. */}
+                  {(byGroups || !!all?.length) && (
+                    <Button onClick={() => add.setOpen(true)} data-testid="add-channel">
+                      <Plus /> Add channel
+                    </Button>
+                  )}
+                </>
+              )
             }
           />
           <div className="mt-6">
@@ -1052,17 +1113,24 @@ export function ChannelsPage() {
               <ErrorState error={channels.error} onRetry={() => channels.refetch()} />
             ) : groups.length === 0 && openGroup ? (
               <p className="rounded-xl border border-dashed px-3 py-4 text-sm text-muted-foreground">
-                No channels in this group. Drag one onto it in the pane, or use Move to group in its menu.
+                No channels in this group.
+                {canManage && ' Drag one onto it in the pane, or use Move to group in its menu.'}
               </p>
             ) : groups.length === 0 ? (
               <EmptyState
                 icon={<Share2 />}
                 title="No channels yet"
-                description="Connect the first platform. Your posts can then go there at their time, with retries when the platform is slow."
+                description={
+                  canManage
+                    ? 'Connect the first platform. Your posts can then go there at their time, with retries when the platform is slow.'
+                    : 'Connected accounts will appear here.'
+                }
                 action={
-                  <Button onClick={() => add.setOpen(true)} data-testid="add-channel">
-                    <Plus /> Add channel
-                  </Button>
+                  canManage && (
+                    <Button onClick={() => add.setOpen(true)} data-testid="add-channel">
+                      <Plus /> Add channel
+                    </Button>
+                  )
                 }
               />
             ) : (
@@ -1085,7 +1153,7 @@ export function ChannelsPage() {
               </div>
             )}
           </div>
-          {add.used && (
+          {canManage && add.used && (
             <AddChannelSheet
               open={add.open}
               onOpenChange={(o) => {
@@ -1098,7 +1166,7 @@ export function ChannelsPage() {
               reconnect={reconnect}
             />
           )}
-          {connectError && (
+          {canManage && connectError && (
             <ConnectErrorDialog
               {...connectError}
               onClose={() => {
@@ -1107,7 +1175,7 @@ export function ChannelsPage() {
               }}
             />
           )}
-          {editing && (
+          {canManage && editing && (
             <ChannelSettingsDialog
               // A fresh form per channel.
               key={editing.id}
@@ -1119,7 +1187,7 @@ export function ChannelsPage() {
             />
           )}
           <ConfirmDialog
-            open={!!removing}
+            open={canManage && !!removing}
             onOpenChange={(o) => !o && setRemoving(null)}
             title={`Remove ${removing?.name ?? ''}?`}
             description="Staqly forgets the sign-in and the channel. Posts already published stay on the platform; scheduled posts lose this channel."
@@ -1127,9 +1195,11 @@ export function ChannelsPage() {
             variant="destructive"
             onConfirm={() => removing && del.mutate(removing)}
           />
-          {naming && <GroupNameDialog group={naming.group} open onOpenChange={(o) => !o && setNaming(null)} />}
+          {canManage && naming && (
+            <GroupNameDialog group={naming.group} open onOpenChange={(o) => !o && setNaming(null)} />
+          )}
           <ConfirmDialog
-            open={!!deleting}
+            open={canManage && !!deleting}
             onOpenChange={(o) => !o && setDeleting(null)}
             title={`Delete the group ${deleting?.name ?? ''}?`}
             description={`Its ${pluralize(deleting?.channels ?? 0, 'channel')} move to Default. The channels and their posts stay.`}

@@ -530,6 +530,9 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 // JSON requests finish well within it (uploads, the long ones, skip idempotency).
 const staleReservation = 10 * time.Minute
 
+// Allow a short database acknowledgement after disconnect, well before another request can take over.
+const idempotencyClaimTimeout = 30 * time.Second
+
 // maxStoredResponse: larger responses are not cached for idempotent replay
 // (the key is released instead of storing a truncated body).
 const maxStoredResponse = 1 << 20
@@ -589,26 +592,35 @@ func (s *Server) idempotency(next http.Handler) http.Handler {
 		hash := requestHash(r, body)
 		p := principal(r)
 		ctx := r.Context()
+		if err := ctx.Err(); err != nil {
+			writeErr(w, r, err)
+			return
+		}
+		// A disconnect can hide the acknowledgement of a committed reservation or takeover.
+		// Wait for its result so we know whether this request owns the key and must release it.
+		bg := context.WithoutCancel(ctx)
+		claimCtx, cancelClaim := context.WithTimeout(bg, idempotencyClaimTimeout)
+		defer cancelClaim()
 		ids := db.GetIdempotencyKeyParams{WorkspaceID: p.WorkspaceID, PrincipalID: p.ID, Key: key}
-		n, err := s.svc.W.ReserveIdempotencyKey(ctx, db.ReserveIdempotencyKeyParams{WorkspaceID: p.WorkspaceID,
+		n, err := s.svc.W.ReserveIdempotencyKey(claimCtx, db.ReserveIdempotencyKeyParams{WorkspaceID: p.WorkspaceID,
 			PrincipalID: p.ID, Key: key, RequestHash: hash, CreatedAt: time.Now().UTC().Format(time.RFC3339Nano)})
 		if err != nil {
 			writeErr(w, r, err)
 			return
 		}
-		if n == 0 && !s.takeOverStale(w, r, ids, hash, body) {
+		if n == 0 && !s.takeOverStale(w, r.WithContext(claimCtx), ids, hash, body) {
 			return
 		}
-		// The bookkeeping must happen even if the client went away, and the
-		// reservation must never outlive a failed or panicking handler (it
-		// would block retries with "in progress" for 24 h).
-		bg := context.WithoutCancel(ctx)
 		completed := false
 		defer func() {
 			if !completed {
 				_ = s.svc.W.ReleaseIdempotencyKey(bg, db.ReleaseIdempotencyKeyParams(ids))
 			}
 		}()
+		if err := ctx.Err(); err != nil {
+			writeErr(w, r, err)
+			return
+		}
 		secret := false
 		cw := &captureWriter{ResponseWriter: w}
 		next.ServeHTTP(cw, r.WithContext(context.WithValue(ctx, noStoreKey{}, &secret)))

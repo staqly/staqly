@@ -32,7 +32,7 @@ describe('post actions', () => {
     })
     const user = userEvent.setup()
 
-    renderWithProviders(<PostActions post={published} onDeleted={() => {}} />)
+    renderWithProviders(<PostActions post={published} onDeleted={() => {}} />, { role: 'editor' })
     expect(screen.getByRole('link', { name: 'Open post on JumpTheBear' })).toHaveAttribute(
       'href',
       'https://x.com/a/status/1',
@@ -57,6 +57,7 @@ describe('post actions', () => {
         post={post({ id: 'pst_3', status: 'failed', targets: [target({ status: 'failed' })] })}
         onDeleted={onDeleted}
       />,
+      { role: 'editor' },
     )
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('alertdialog')
@@ -169,7 +170,7 @@ describe('post actions', () => {
     })
     const user = userEvent.setup()
 
-    renderWithProviders(<PostActions post={published} onDeleted={() => {}} />)
+    renderWithProviders(<PostActions post={published} onDeleted={() => {}} />, { role: 'editor' })
     await user.click(await screen.findByRole('button', { name: 'Preview and feedback, 2 open comments' }))
     const share = await screen.findByTestId('post-share')
 

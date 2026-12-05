@@ -27,7 +27,7 @@ describe('Retry failed channels', () => {
         body: { error: { code: 'conflict', message: 'only a failed target can be retried' } },
       },
     })
-    renderWithProviders(<RetryFailedTargets post={p} targets={failed} />)
+    renderWithProviders(<RetryFailedTargets post={p} targets={failed} />, { role: 'editor' })
     await userEvent.click(screen.getByTestId('retry-failed'))
     // One publishing toast that LiveUpdates turns into the outcome, not a success while it's only queued.
     await waitFor(() =>

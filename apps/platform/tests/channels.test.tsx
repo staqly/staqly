@@ -445,7 +445,9 @@ describe('channels', () => {
     expect(api.find('POST', '/v1/channel-groups')[0]!.body).toEqual({ name: 'Client B' })
 
     // Edit: an icon picked from the set goes with the name.
-    await user.click(screen.getByRole('button', { name: 'Actions for the group Client A' }))
+    await user.click(
+      within(screen.getByTestId('groups-pane')).getByRole('button', { name: 'Actions for the group Client A' }),
+    )
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }))
     const edit = await screen.findByRole('dialog', { name: 'Edit group' })
 
@@ -456,10 +458,14 @@ describe('channels', () => {
     expect(api.find('PATCH', '/v1/channel-groups/grp_a')[0]!.body).toEqual({ name: 'Client A', icon: 'star' })
 
     // Default has no Delete; another group asks first.
-    await user.click(screen.getByRole('button', { name: 'Actions for the group Default' }))
+    await user.click(
+      within(screen.getByTestId('groups-pane')).getByRole('button', { name: 'Actions for the group Default' }),
+    )
     expect(screen.queryByRole('menuitem', { name: 'Delete group' })).not.toBeInTheDocument()
     await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'Actions for the group Client A' }))
+    await user.click(
+      within(screen.getByTestId('groups-pane')).getByRole('button', { name: 'Actions for the group Client A' }),
+    )
     await user.click(await screen.findByRole('menuitem', { name: 'Delete group' }))
     const confirm = await screen.findByRole('alertdialog')
 

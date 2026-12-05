@@ -106,6 +106,13 @@ test('email codes: sign-up, workspaces, invitations, roles and isolation', async
   expect(postA.status()).toBe(201)
   const postAId = ((await postA.json()) as { id: string }).id
 
+  expect((await me.post(`/posts/${postAId}/previews`, { expires_in_days: 7 })).status()).toBe(201)
+  expect((await me.post(`/posts/${postAId}/comments`, { body: 'The reviewer can read this feedback' })).status()).toBe(
+    201,
+  )
+
+  const restrictedGroup = await (await me.post('/channel-groups', { name: 'Mobile review' })).json()
+
   // 2. The account page lists the sign-in method.
   await page.goto('/settings/account')
   await expect(page.getByTestId('sign-in-methods')).toContainText(owner)
@@ -170,6 +177,10 @@ test('email codes: sign-up, workspaces, invitations, roles and isolation', async
   ).toBe(201)
   expect((await edApi.get('/members')).status()).toBe(403)
   expect((await edApi.post('/invitations', { email: addr('x'), role: 'viewer' })).status()).toBe(403)
+  await ed.page.goto('/channels?add=1')
+  await expect(ed.page.getByRole('heading', { name: 'Default', exact: true })).toBeVisible()
+  await expect(ed.page.getByTestId('add-channel')).toHaveCount(0)
+  await expect(ed.page.getByRole('dialog', { name: 'Add channel' })).toHaveCount(0)
   await ed.page.goto('/settings')
   await expect(ed.page.getByRole('link', { name: 'Members' })).toHaveCount(0)
   await expect(ed.page.getByRole('link', { name: 'Account' })).toBeVisible()
@@ -190,6 +201,47 @@ test('email codes: sign-up, workspaces, invitations, roles and isolation', async
   expect((await vwApi.get(`/posts/${postAId}`)).status()).toBe(200)
   expect((await vwApi.post('/posts', { collection: 'Default', title: 'Nope', content: 'nope' })).status()).toBe(403)
   expect((await vwApi.post(`/posts/${postAId}/publish`, {})).status()).toBe(403)
+  await vw.page.goto('/channels?add=1')
+  await expect(vw.page.getByRole('heading', { name: 'Default', exact: true })).toBeVisible()
+  await expect(vw.page.getByTestId('add-channel')).toHaveCount(0)
+  await expect(vw.page.getByRole('dialog', { name: 'Add channel' })).toHaveCount(0)
+  await vw.page.setViewportSize({ width: 390, height: 844 })
+  await vw.page.goto(`/channels?group=${restrictedGroup.id}`)
+  const strip = vw.page.getByTestId('groups-strip')
+
+  await expect(strip.getByRole('link', { name: 'Mobile review' })).toHaveAttribute('aria-current', 'page')
+  await expect(strip.getByRole('button')).toHaveCount(0)
+  await vw.page.setViewportSize({ width: 1440, height: 900 })
+  await vw.page.goto('/posts?compose=1')
+  await expect(vw.page.getByRole('heading', { name: 'Default', exact: true })).toBeVisible()
+  await expect(vw.page.getByTestId('new-post')).toHaveCount(0)
+  await expect(vw.page.getByRole('dialog', { name: 'New post' })).toHaveCount(0)
+  await vw.page.goto(`/posts/${postAId}`)
+  const sheet = vw.page.getByRole('dialog').first()
+
+  await expect(sheet.getByTestId('post-title')).toBeDisabled()
+  await expect(sheet.getByTestId('save-post')).toHaveCount(0)
+  await expect(sheet.getByTestId('post-duplicate')).toHaveCount(0)
+  await expect(sheet.getByTestId('post-delete')).toHaveCount(0)
+  const versionBefore = (await (await vwApi.get(`/posts/${postAId}`)).json()).version
+
+  await sheet.press('Enter')
+  await sheet.press('Control+Enter')
+  await sheet.press('Meta+Enter')
+  await vw.page.reload()
+  await expect(sheet.getByTestId('post-title')).toBeDisabled()
+  expect(await (await vwApi.get(`/posts/${postAId}`)).json()).toMatchObject({ version: versionBefore, status: 'draft' })
+  await sheet.getByTestId('post-preview').click()
+  const feedback = vw.page.getByTestId('post-share')
+
+  await expect(feedback.getByText('The reviewer can read this feedback')).toBeVisible()
+  await expect(feedback.getByRole('list', { name: 'Active links' })).toBeVisible()
+  await expect(feedback.getByTestId('create-preview')).toHaveCount(0)
+  await expect(feedback.getByRole('button', { name: /Revoke|Reply|Resolve|Remove/ })).toHaveCount(0)
+  await vw.page.goto('/schedule')
+  await expect(vw.page.getByRole('heading', { name: 'Schedule' })).toBeVisible()
+  await expect(vw.page.getByTestId('schedule-new-post')).toHaveCount(0)
+  await expect(vw.page.getByRole('button', { name: /^Schedule (a )?post for/ })).toHaveCount(0)
   await vw.ctx.close()
 
   // Operators accept invitations, connect channels and create integration keys without administration.

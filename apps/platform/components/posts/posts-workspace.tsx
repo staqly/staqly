@@ -16,7 +16,7 @@ import { useDropTarget } from '@/hooks/use-drop-target'
 import { useRouteId } from '@/hooks/use-route-id'
 import { useScrollFade } from '@/hooks/use-scroll-fade'
 import type { Collection } from '@/lib/api'
-import { useCollections, usePost } from '@/lib/queries'
+import { useCollections, usePost, useRole } from '@/lib/queries'
 import { safeCssColor } from '@/lib/safe'
 import { cn } from '@/lib/utils'
 
@@ -68,9 +68,11 @@ function CollectionRow({
   c: Collection
   active: boolean
   href: string
-  onDropPosts: (ids: string[], to: Collection) => void
+  onDropPosts?: (ids: string[], to: Collection) => void
 }) {
-  const drop = useDropTarget(active || c.archived ? '' : POST_DRAG, (ids) => onDropPosts(ids.split(','), c))
+  const drop = useDropTarget(active || c.archived || !onDropPosts ? '' : POST_DRAG, (ids) =>
+    onDropPosts?.(ids.split(','), c),
+  )
 
   return (
     <li className={cn('rounded-lg', drop.over && 'bg-brand-soft/40 ring-2 ring-brand/50')} {...drop.props}>
@@ -110,8 +112,8 @@ function CollectionsPane({
   selectedId?: string
   showArchived: boolean
   onToggleArchived: (on: boolean) => void
-  onCreate: () => void
-  onDropPosts: (ids: string[], to: Collection) => void
+  onCreate?: () => void
+  onDropPosts?: (ids: string[], to: Collection) => void
 }) {
   return (
     <nav
@@ -124,9 +126,11 @@ function CollectionsPane({
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <FolderOpen className="size-4 text-muted-foreground" aria-hidden /> Collections
         </h2>
-        <Button size="sm" variant="outline" onClick={onCreate}>
-          <Plus /> New
-        </Button>
+        {onCreate && (
+          <Button size="sm" variant="outline" onClick={onCreate}>
+            <Plus /> New
+          </Button>
+        )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {isLoading ? (
@@ -213,7 +217,7 @@ function CollectionsStrip({
   collections: Collection[]
   selectedId?: string
   showArchived: boolean
-  onCreate: () => void
+  onCreate?: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const fade = useScrollFade(ref)
@@ -225,14 +229,16 @@ function CollectionsStrip({
         data-fade={fade.fade ?? undefined}
         className={cn('scrollbar-none flex items-center gap-1.5 overflow-x-auto px-4 py-2', fade.className)}
       >
-        <button
-          type="button"
-          onClick={onCreate}
-          aria-label="New collection"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full border text-muted-foreground pointer-coarse:size-10"
-        >
-          <Plus className="size-4" />
-        </button>
+        {onCreate && (
+          <button
+            type="button"
+            onClick={onCreate}
+            aria-label="New collection"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border text-muted-foreground pointer-coarse:size-10"
+          >
+            <Plus className="size-4" />
+          </button>
+        )}
         {collections.map((c) => {
           const active = c.id === selectedId
 
@@ -295,7 +301,9 @@ export function PostsWorkspace() {
     router.replace(selectedId ? hrefOf(selectedId, on) : on ? '/posts?archived=1' : '/posts', { scroll: false })
   }
 
-  const openCreate = () => setCreateOpen(true)
+  const { can } = useRole()
+  const canCreate = can('collections:write')
+  const openCreate = canCreate ? () => setCreateOpen(true) : undefined
   const { mutate: movePosts } = useMovePosts()
   const pane = (
     <CollectionsPane
@@ -305,7 +313,7 @@ export function PostsWorkspace() {
       showArchived={showArchived}
       onToggleArchived={toggleArchived}
       onCreate={openCreate}
-      onDropPosts={(ids, to) => movePosts({ ids, to })}
+      onDropPosts={can('posts:write') ? (ids, to) => movePosts({ ids, to }) : undefined}
     />
   )
 
@@ -332,9 +340,11 @@ export function PostsWorkspace() {
           title="No collections yet"
           description="A collection groups posts (a brand, a client, a campaign) and holds their publishing schedules."
           action={
-            <Button onClick={openCreate}>
-              <Plus /> New collection
-            </Button>
+            canCreate && (
+              <Button onClick={openCreate}>
+                <Plus /> New collection
+              </Button>
+            )
           }
         />
       </PageContainer>
@@ -352,7 +362,7 @@ export function PostsWorkspace() {
         )}
         {content}
       </div>
-      {create.used && <CreateCollectionDialog open={create.open} onOpenChange={setCreateOpen} />}
+      {canCreate && create.used && <CreateCollectionDialog open={create.open} onOpenChange={setCreateOpen} />}
     </div>
   )
 }
