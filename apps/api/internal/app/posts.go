@@ -629,7 +629,7 @@ func (s *Service) CreatePost(ctx context.Context, p Principal, in PostInput) (Po
 	row := db.Post{ID: newID("post"), WorkspaceID: p.WorkspaceID, CollectionID: col.ID, Title: title, Content: in.Content, Media: mustJSON(in.Media),
 		Status: in.Status, PublishAt: nullStr(publishAt), Tags: mustJSON(tags), Metadata: metadata, Source: source,
 		ExternalRef: externalRef, RepeatEvery: repeatEvery, RepeatOf: in.repeatOf, Version: 1, CreatedAt: now, UpdatedAt: now}
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.txWorkspace(ctx, p.WorkspaceID, func(q *db.Queries) error {
 		if in.schedule != nil {
 			current, err := scheduleUnchanged(ctx, q, *in.schedule)
 			if err != nil {

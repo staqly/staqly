@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 
 import { env } from './env'
-import { COMPARE, DEFAULT_CURRENCY, PLANS, type Cell, type SitePlan } from './plans'
+import { COMPARE, DEFAULT_CURRENCY, PLANS, limitCell, type SitePlan } from './plans'
 
 /** A plan as GET /v1/plans answers (the fields the site reads). */
 export type ApiPlan = {
@@ -14,26 +14,6 @@ export type ApiPlan = {
   currency: string
   features: string[]
   limits: Record<string, number | boolean>
-}
-
-const GB = 1024 ** 3
-const MB = 1024 ** 2
-
-/** A limit as the comparison table shows it ("1,500", "10 GB", "Unlimited", a check). */
-export function limitCell(key: string, v: number | boolean): Cell {
-  if (typeof v === 'boolean') {
-    return v
-  }
-
-  if (v === -1) {
-    return 'Unlimited'
-  }
-
-  if (key === 'storage_bytes' || key === 'max_upload_bytes') {
-    return v >= GB && v % GB === 0 ? `${v / GB} GB` : `${Math.round(v / MB)} MB`
-  }
-
-  return v.toLocaleString('en-US')
 }
 
 /** The static plans and comparison with the live prices, features and limits put in (by plan id). */
@@ -63,7 +43,7 @@ export function withLive(api: ApiPlan[]) {
       const values = PLANS.map((p, i) => {
         const v = byID.get(p.id)?.limits[key]
 
-        return v === undefined ? row.values[i]! : limitCell(key, v)
+        return v === undefined ? row.values[i]! : limitCell(row, v)
       }) as typeof row.values
 
       return { ...row, values }

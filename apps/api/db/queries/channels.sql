@@ -33,7 +33,10 @@ FROM channels c
 WHERE c.workspace_id = @workspace_id AND c.deleted_at IS NULL;
 
 -- name: SetChannelHealth :exec
-UPDATE channels SET status = ?, last_error = ?, updated_at = ? WHERE id = ?;
+-- A provider check may finish after the channel was paused, reconnected or removed.
+UPDATE channels SET status = @status, last_error = @last_error, updated_at = @updated_at
+WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL
+  AND status = @previous_status AND status <> 'disabled' AND credentials = @was;
 
 -- name: MarkChannelNeedsReconnect :execrows
 UPDATE channels SET status = 'needs_reconnect', last_error = ?, updated_at = ? WHERE id = ? AND status NOT IN ('needs_reconnect', 'disabled');

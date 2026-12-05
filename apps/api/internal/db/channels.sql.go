@@ -849,22 +849,31 @@ func (q *Queries) SetChannelCredentials(ctx context.Context, arg SetChannelCrede
 }
 
 const setChannelHealth = `-- name: SetChannelHealth :exec
-UPDATE channels SET status = ?, last_error = ?, updated_at = ? WHERE id = ?
+UPDATE channels SET status = ?1, last_error = ?2, updated_at = ?3
+WHERE workspace_id = ?4 AND id = ?5 AND deleted_at IS NULL
+  AND status = ?6 AND status <> 'disabled' AND credentials = ?7
 `
 
 type SetChannelHealthParams struct {
-	Status    string `json:"status"`
-	LastError string `json:"last_error"`
-	UpdatedAt string `json:"updated_at"`
-	ID        string `json:"id"`
+	Status         string `json:"status"`
+	LastError      string `json:"last_error"`
+	UpdatedAt      string `json:"updated_at"`
+	WorkspaceID    string `json:"workspace_id"`
+	ID             string `json:"id"`
+	PreviousStatus string `json:"previous_status"`
+	Was            string `json:"was"`
 }
 
+// A provider check may finish after the channel was paused, reconnected or removed.
 func (q *Queries) SetChannelHealth(ctx context.Context, arg SetChannelHealthParams) error {
 	_, err := q.db.ExecContext(ctx, setChannelHealth,
 		arg.Status,
 		arg.LastError,
 		arg.UpdatedAt,
+		arg.WorkspaceID,
 		arg.ID,
+		arg.PreviousStatus,
+		arg.Was,
 	)
 	return err
 }

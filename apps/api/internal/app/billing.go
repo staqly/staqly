@@ -1878,12 +1878,12 @@ func (s *Service) queueSeatSync(ctx context.Context, q *db.Queries, workspaceID 
 }
 
 // runSyncSeats sets the live subscription's quantity to the workspace's members, prorated from when the
-// membership changed (at), so a person pays exactly for the days they were a member:
+// last pending membership change (at):
 //   - more seats: always_invoice, the rest of the period is charged at once (waiting for the next invoice
 //     would leave the charge unpaid if the subscription is cancelled at the period's end);
 //   - fewer seats: always_invoice too, so the unused rest is the customer's balance at Stripe at once (the
 //     invoice's negative total) and pays the next invoices, an upgrade's included;
-//   - added and removed in one period: the charge and the credit net to the days in between;
+//   - a join and removal processed by separate syncs charge for the time between them;
 //   - during the Starter trial: no proration (seats are free; the first invoice uses the count at its end).
 //
 // Idempotent: it reads both counts and changes nothing when they agree.

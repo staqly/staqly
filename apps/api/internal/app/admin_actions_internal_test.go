@@ -229,3 +229,38 @@ func TestAdminListAuditPaging(t *testing.T) {
 		t.Fatal("bad cursor accepted")
 	}
 }
+
+func TestAdminBillingChangesRollBackWithoutAudit(t *testing.T) {
+	s, a, ws := actionsTest(t)
+	ctx := context.Background()
+	s.Cfg.Billing = BillingConfig{SecretKey: "sk_test_local", WebhookSecret: "whsec_local"}
+	plan, err := s.Q.GetWorkspacePlan(ctx, ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var before, after [3]int64
+	counts := func(out *[3]int64) {
+		t.Helper()
+		if err := s.DB.QueryRow("SELECT (SELECT COUNT(*) FROM events), (SELECT COUNT(*) FROM river_job), (SELECT COUNT(*) FROM workspace_trials)").Scan(&out[0], &out[1], &out[2]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	counts(&before)
+	if _, err := s.DB.Exec("ALTER TABLE admin_audit RENAME TO unavailable_admin_audit"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AdminSetPlan(ctx, a, ws, "business", "2035-01-01"); err == nil {
+		t.Fatal("plan change succeeded without an audit entry")
+	}
+	if err := s.AdminClearTrialReview(ctx, a, ws); err == nil {
+		t.Fatal("trial change succeeded without an audit entry")
+	}
+	afterPlan, err := s.Q.GetWorkspacePlan(ctx, ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts(&after)
+	if plan != afterPlan || before != after {
+		t.Fatalf("failed audit changed plan, events, jobs or trial records: %s -> %s; %v -> %v", plan.Plan, afterPlan.Plan, before, after)
+	}
+}

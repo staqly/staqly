@@ -227,7 +227,7 @@ function Counter({ counts }: { counts: Count[] }) {
             >
               <span className="flex min-w-0 items-center gap-2">
                 <ChannelAvatar channel={channel} className="size-5" />
-                <span className="min-w-0 truncate">{channel.name}</span>
+                <span className="min-w-0 wrap-anywhere">{channel.name}</span>
               </span>
               <span
                 className={cn(

@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"slices"
 
 	"github.com/staqly/staqly/apps/api/internal/db"
 )
@@ -214,65 +213,53 @@ func checkLimitValue(key string, v int64) error {
 	return nil
 }
 
-func (s *Service) knownLimit(ctx context.Context, key string) error {
-	ls, err := s.Q.ListLimits(ctx)
+func storedLimit(ctx context.Context, q *db.Queries, key, plan, workspaceID string) (db.ResolveLimitsRow, error) {
+	rows, err := q.ResolveLimits(ctx, db.ResolveLimitsParams{PlanID: plan, WorkspaceID: workspaceID})
 	if err != nil {
-		return err
+		return db.ResolveLimitsRow{}, err
 	}
-	if !slices.ContainsFunc(ls, func(l db.Limit) bool { return l.Key == key }) {
-		return notFound("limit")
+	for _, row := range rows {
+		if row.Key == key {
+			return row, nil
+		}
 	}
-	return nil
+	return db.ResolveLimitsRow{}, notFound("limit")
 }
 
-// AdminSetLimit sets a limit's default (plan "") or a plan's value; a nil value removes the plan's own value, so it
-// takes the default again. Every change is in the audit log with the value before.
+// AdminSetLimit sets a default or plan override. The change and its audit entry commit together.
 func (s *Service) AdminSetLimit(ctx context.Context, a Admin, key, plan string, value *int64) error {
-	if err := s.knownLimit(ctx, key); err != nil {
-		return err
-	}
-	if plan != "" {
-		if _, ok := PlanByID(plan); !ok {
-			return invalid("plan", "unknown plan")
-		}
-	}
-	if value != nil {
-		if err := checkLimitValue(key, *value); err != nil {
+	return s.tx(ctx, func(q *db.Queries) error {
+		row, err := storedLimit(ctx, q, key, plan, "")
+		if err != nil {
 			return err
 		}
-	}
-	before, err := s.AdminListLimits(ctx)
-	if err != nil {
-		return err
-	}
-	var old any
-	for _, l := range before.Limits {
-		if l.Key == key {
-			old = l.Default
-			if plan != "" {
-				if v, ok := l.Plans[plan]; ok {
-					old = v
-				} else {
-					old = nil
-				}
+		if plan != "" {
+			if _, ok := PlanByID(plan); !ok {
+				return invalid("plan", "unknown plan")
 			}
 		}
-	}
-	now := s.now()
-	switch {
-	case plan == "" && value == nil:
-		return invalid("value", "a default can't be removed")
-	case plan == "":
-		_, err = s.W.SetLimitDefault(ctx, db.SetLimitDefaultParams{Value: *value, UpdatedAt: now, Key: key})
-	case value == nil:
-		_, err = s.W.DeleteLimitPlan(ctx, db.DeleteLimitPlanParams{LimitKey: key, PlanID: plan})
-	default:
-		err = s.W.UpsertLimitPlan(ctx, db.UpsertLimitPlanParams{LimitKey: key, PlanID: plan, Value: *value, UpdatedAt: now})
-	}
-	if err != nil {
-		return err
-	}
-	return s.AdminAudit(ctx, a, "set_limit", "", key, map[string]any{"limit": key, "plan": plan, "from": old, "to": value})
+		if value != nil {
+			if err := checkLimitValue(key, *value); err != nil {
+				return err
+			}
+		}
+		old := nullInt(row.PlanValue)
+		switch {
+		case plan == "" && value == nil:
+			return invalid("value", "a default can't be removed")
+		case plan == "":
+			old = &row.Value
+			_, err = q.SetLimitDefault(ctx, db.SetLimitDefaultParams{Value: *value, UpdatedAt: s.now(), Key: key})
+		case value == nil:
+			_, err = q.DeleteLimitPlan(ctx, db.DeleteLimitPlanParams{LimitKey: key, PlanID: plan})
+		default:
+			err = q.UpsertLimitPlan(ctx, db.UpsertLimitPlanParams{LimitKey: key, PlanID: plan, Value: *value, UpdatedAt: s.now()})
+		}
+		if err != nil {
+			return err
+		}
+		return s.adminAudit(ctx, q, a, "set_limit", "", key, map[string]any{"limit": key, "plan": plan, "from": old, "to": value})
+	})
 }
 
 // WorkspaceLimit: a workspace's value of one limit and where it comes from; Plan is what its plan gives.
@@ -311,34 +298,29 @@ func (s *Service) AdminWorkspaceLimits(ctx context.Context, wsID string) ([]Work
 // AdminSetWorkspaceLimit gives a workspace its own value of a limit (replacing its plan's; Stripe add-ons still
 // add to it), or with a nil value takes it away. note says why (a deal, a test account).
 func (s *Service) AdminSetWorkspaceLimit(ctx context.Context, a Admin, wsID, key string, value *int64, note string) error {
-	if _, err := s.adminWorkspace(ctx, wsID); err != nil {
-		return err
-	}
-	if err := s.knownLimit(ctx, key); err != nil {
-		return err
-	}
-	before, err := s.AdminWorkspaceLimits(ctx, wsID)
-	if err != nil {
-		return err
-	}
-	var old any
-	for _, l := range before {
-		if l.Key == key && l.Source == LimitFromWorkspace {
-			old = l.Value
-		}
-	}
-	if value == nil {
-		_, err = s.W.DeleteLimitWorkspace(ctx, db.DeleteLimitWorkspaceParams{LimitKey: key, WorkspaceID: wsID})
-	} else {
-		if err := checkLimitValue(key, *value); err != nil {
+	return s.tx(ctx, func(q *db.Queries) error {
+		if _, err := q.GetWorkspace(ctx, wsID); isNoRows(err) {
+			return notFound("workspace")
+		} else if err != nil {
 			return err
 		}
-		err = s.W.UpsertLimitWorkspace(ctx, db.UpsertLimitWorkspaceParams{LimitKey: key, WorkspaceID: wsID, Value: *value,
-			Note: truncateRunes(note, 500), UpdatedAt: s.now()})
-	}
-	if err != nil {
-		return err
-	}
-	return s.AdminAudit(ctx, a, "set_workspace_limit", wsID, key,
-		map[string]any{"limit": key, "from": old, "to": value, "note": note})
+		row, err := storedLimit(ctx, q, key, "", wsID)
+		if err != nil {
+			return err
+		}
+		if value == nil {
+			_, err = q.DeleteLimitWorkspace(ctx, db.DeleteLimitWorkspaceParams{LimitKey: key, WorkspaceID: wsID})
+		} else {
+			if err := checkLimitValue(key, *value); err != nil {
+				return err
+			}
+			err = q.UpsertLimitWorkspace(ctx, db.UpsertLimitWorkspaceParams{LimitKey: key, WorkspaceID: wsID, Value: *value,
+				Note: truncateRunes(note, 500), UpdatedAt: s.now()})
+		}
+		if err != nil {
+			return err
+		}
+		return s.adminAudit(ctx, q, a, "set_workspace_limit", wsID, key,
+			map[string]any{"limit": key, "from": nullInt(row.WorkspaceValue), "to": value, "note": note})
+	})
 }

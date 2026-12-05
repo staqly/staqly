@@ -390,20 +390,24 @@ func (s *Service) StartPaidPlan(ctx context.Context, p Principal) (Billing, erro
 // ClearTrialReview is the operator's (server CLI `clear-trial-review`): the workspace's trial is no longer paused
 // or ended for reuse, and it isn't checked again. An event records it.
 func (s *Service) ClearTrialReview(ctx context.Context, workspaceID string) error {
-	actor := Principal{WorkspaceID: workspaceID, Kind: PrincipalSystem, ID: "cli", Name: "Server CLI"}
 	return s.tx(ctx, func(q *db.Queries) error {
-		if _, err := q.GetWorkspace(ctx, workspaceID); err != nil {
-			if isNoRows(err) {
-				return notFound("workspace")
-			}
-			return err
-		}
-		if _, err := q.ClearWorkspaceTrialReview(ctx, db.ClearWorkspaceTrialReviewParams{WorkspaceID: workspaceID, Now: nullStr(s.now())}); err != nil {
-			return err
-		}
-		_, err := s.emit(ctx, q, actor, "workspace.trial_review", "", "", map[string]any{"state": "cleared", "by": "operator"})
-		return err
+		return s.clearTrialReview(ctx, q, workspaceID)
 	})
+}
+
+func (s *Service) clearTrialReview(ctx context.Context, q *db.Queries, workspaceID string) error {
+	actor := Principal{WorkspaceID: workspaceID, Kind: PrincipalSystem, ID: "cli", Name: "Server CLI"}
+	if _, err := q.GetWorkspace(ctx, workspaceID); err != nil {
+		if isNoRows(err) {
+			return notFound("workspace")
+		}
+		return err
+	}
+	if _, err := q.ClearWorkspaceTrialReview(ctx, db.ClearWorkspaceTrialReviewParams{WorkspaceID: workspaceID, Now: nullStr(s.now())}); err != nil {
+		return err
+	}
+	_, err := s.emit(ctx, q, actor, "workspace.trial_review", "", "", map[string]any{"state": "cleared", "by": "operator"})
+	return err
 }
 
 // trialState: why the trial was ended early (the card; while unpaid, and for two weeks after paying so the

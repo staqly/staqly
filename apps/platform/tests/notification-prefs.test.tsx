@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
+import { UnsubscribePage } from '@/components/notifications/unsubscribe-page'
 import { NotificationPrefsCard } from '@/components/settings/notification-prefs'
 import { notificationsFor } from '@/lib/notifications'
 
@@ -23,6 +24,16 @@ const prefs = {
 }
 
 describe('notification settings', () => {
+  it('explains an incomplete unsubscribe link without sending a preference change', async () => {
+    const api = mockApi({})
+
+    window.history.replaceState(null, '', '/unsubscribe')
+    renderWithProviders(<UnsubscribePage />)
+    expect(await screen.findByRole('heading', { name: "This link didn't work" })).toBeInTheDocument()
+    expect(screen.getByText('Open the full unsubscribe link from your email.')).toBeInTheDocument()
+    expect(api.find('POST', '/v1/notifications/unsubscribe')).toHaveLength(0)
+  })
+
   it('lists every event with email and bell switches and saves the changes once', async () => {
     const api = mockApi({ 'GET /v1/account/notifications': prefs, 'PUT /v1/account/notifications': prefs })
     const user = userEvent.setup()

@@ -6,7 +6,9 @@
 import { execFileSync } from 'node:child_process'
 import { createHmac, randomBytes } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -51,6 +53,40 @@ describe('scripts/seed.sh', () => {
     expect(r.out.trim()).toBe('401 collection Instagram Avatar')
     expect(r.err).toContain('unauthorized')
   })
+})
+
+it('dev-listmonk.sh prints a usable token when changing settings restarts listmonk', async () => {
+  let restarting = false
+  const server = createServer((req, res) => {
+    if (restarting) {
+      res.writeHead(503).end()
+    } else if (req.url === '/admin/login') {
+      res.end('<input name="nonce" value="test">')
+    } else if (req.url === '/api/users') {
+      res.end(JSON.stringify({ data: req.method === 'GET' ? [] : { password: 'test-token' } }))
+    } else if (req.url === '/api/settings') {
+      restarting = req.method === 'PUT'
+      res.end(JSON.stringify({ data: { smtp: [{}] } }))
+    } else if (req.url === '/health') {
+      res.end('ok')
+    } else {
+      res.writeHead(404).end()
+    }
+  })
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+
+  try {
+    const r = await run('bash', [join(ROOT, 'scripts/dev-listmonk.sh')], {
+      env: { ...process.env, LISTMONK_PORT: String((server.address() as AddressInfo).port) },
+    })
+
+    expect(restarting).toBe(true)
+    expect(r).toMatchObject({ code: 0, err: '' })
+    expect(r.out).toContain('API token         test-token')
+  } finally {
+    server.close()
+  }
 })
 
 describe('scripts/restore.sh (stub docker, throwaway folders)', () => {

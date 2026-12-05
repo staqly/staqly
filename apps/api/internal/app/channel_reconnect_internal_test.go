@@ -3,7 +3,10 @@ package app
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -276,4 +279,79 @@ func TestStartMovesRenewalNoticeAhead(t *testing.T) {
 	if len(evs.Data) != 1 {
 		t.Fatalf("channel.expiring events: %d, want 1", len(evs.Data))
 	}
+}
+
+func TestTokenChannelCheckKeepsTheConnectionDuringAnOutage(t *testing.T) {
+	s, p, _ := publishTest(t)
+	ctx := t.Context()
+	s.Cfg.Webhook.AllowLoopback = true
+	var answer atomic.Int32
+	var hold atomic.Bool
+	started, resume := make(chan struct{}), make(chan struct{})
+	answer.Store(http.StatusOK)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		status := int(answer.Load())
+		if hold.Swap(false) {
+			started <- struct{}{}
+			<-resume
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(`{"data":[]}`))
+	}))
+	t.Cleanup(server.Close)
+	channel, err := s.ConnectChannel(ctx, p, ChannelInput{Provider: "listmonk", Fields: map[string]string{
+		"url": server.URL, "username": "test", "token": "test",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(status int, want string) {
+		t.Helper()
+		answer.Store(int32(status))
+		result, err := s.TestChannel(ctx, p, channel.ID)
+		if err != nil || result["ok"] != (status == http.StatusOK) {
+			t.Fatalf("provider %d: result %v, error %v", status, result, err)
+		}
+		got, err := s.GetChannel(ctx, p, channel.ID)
+		if err != nil || got.Status != want {
+			t.Fatalf("provider %d: channel %q, want %q, error %v", status, got.Status, want, err)
+		}
+	}
+	check(503, "connected")
+	check(429, "connected")
+	check(401, "needs_reconnect")
+	check(503, "needs_reconnect")
+	check(200, "connected")
+
+	if _, err := s.UpdateChannel(ctx, p, channel.ID, ChannelPatch{Status: ptrTo("disabled")}); err != nil {
+		t.Fatal(err)
+	}
+	check(401, "disabled")
+	check(200, "disabled")
+	if _, err := s.UpdateChannel(ctx, p, channel.ID, ChannelPatch{Status: ptrTo("connected")}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Apply a user change while the provider is answering a check of the old credentials.
+	inFlight := func(status int, change ChannelPatch, want string) {
+		t.Helper()
+		answer.Store(int32(status))
+		hold.Store(true)
+		done := make(chan error, 1)
+		go func() { _, err := s.TestChannel(ctx, p, channel.ID); done <- err }()
+		<-started
+		answer.Store(http.StatusOK)
+		_, err := s.UpdateChannel(ctx, p, channel.ID, change)
+		resume <- struct{}{}
+		if checkErr := <-done; checkErr != nil || err != nil {
+			t.Fatalf("concurrent channel check: %v, update: %v", checkErr, err)
+		}
+		got, err := s.GetChannel(ctx, p, channel.ID)
+		if err != nil || got.Status != want {
+			t.Fatalf("provider %d after concurrent update: channel %q, want %q, error %v", status, got.Status, want, err)
+		}
+	}
+	inFlight(401, ChannelPatch{Fields: map[string]string{"url": server.URL, "username": "test", "token": "replacement"}}, "connected")
+	check(401, "needs_reconnect")
+	inFlight(200, ChannelPatch{Status: ptrTo("disabled")}, "disabled")
 }

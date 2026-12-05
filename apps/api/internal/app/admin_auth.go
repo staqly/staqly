@@ -226,6 +226,10 @@ func (s *Service) SignOutAdmin(ctx context.Context, a Admin) error {
 
 // AdminAudit records one admin action (details: no secrets).
 func (s *Service) AdminAudit(ctx context.Context, a Admin, action, workspaceID, target string, details map[string]any) error {
+	return s.adminAudit(ctx, s.W, a, action, workspaceID, target, details)
+}
+
+func (s *Service) adminAudit(ctx context.Context, q *db.Queries, a Admin, action, workspaceID, target string, details map[string]any) error {
 	if details == nil {
 		details = map[string]any{}
 	}
@@ -233,6 +237,6 @@ func (s *Service) AdminAudit(ctx context.Context, a Admin, action, workspaceID, 
 	if err != nil {
 		return err
 	}
-	return s.W.InsertAdminAudit(ctx, db.InsertAdminAuditParams{ID: newID("ada"), Email: a.Email, Action: action,
+	return q.InsertAdminAudit(ctx, db.InsertAdminAuditParams{ID: newID("ada"), Email: a.Email, Action: action,
 		WorkspaceID: workspaceID, Target: target, Details: string(b), CreatedAt: s.now()})
 }

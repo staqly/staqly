@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { bars, closest, crop, fits, ratioLabel } from '../lib/aspect-ratio.ts'
 import { scheduleSuggestion, scoreGrid, shiftGrid, PLATFORMS } from '../lib/best-time.ts'
 import { applyLinks, refang } from '../lib/links.ts'
+import { COMPARE, limitCell } from '../lib/plans.ts'
 import { check, nextRuns, parseList, parseRule, skippedTimes, zoned } from '../lib/schedule-validator.ts'
 import {
   carouselPieces,
@@ -267,5 +268,18 @@ await assert.rejects(byName.check_aspect_ratio.execute({ width: 0, height: 10 })
 assert.equal((await byName.best_time_to_post.execute({ platform: 'instagram' })).hours.length, 7)
 await assert.rejects(byName.best_time_to_post.execute({ platform: 'myspace' }))
 assert.ok((await byName.get_plans.execute({})).plans.length >= 4)
+
+// The comparison uses the same limits an admin edits, including derived units.
+const comparisonRows = COMPARE.flatMap(({ rows }) => rows)
+const allowance = comparisonRows.find((row) => row.label === 'Shared AI allowance per month')
+const reads = comparisonRows.find((row) => row.label === 'Fresh X statistics reads per month')
+
+assert.equal(allowance.limit, 'ai_monthly_cents')
+assert.equal(limitCell(allowance, 325), '$3.25')
+assert.equal(limitCell(allowance, 0), '$0')
+assert.equal(limitCell(allowance, -1), 'Unlimited')
+assert.equal(reads.limit, 'x_posts_per_period')
+assert.equal(limitCell(reads, 71), '142')
+assert.equal(limitCell(reads, -1), 'Unlimited')
 
 console.log('tools: ok')
