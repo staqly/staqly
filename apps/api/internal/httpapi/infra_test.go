@@ -4,6 +4,7 @@ package httpapi
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +15,75 @@ import (
 	"github.com/staqly/staqly/apps/api/internal/app"
 	"github.com/staqly/staqly/apps/api/internal/db"
 )
+
+// Commit the real write, then disconnect the HTTP client before the driver reports the result.
+type disconnectAfterWrite struct {
+	db.DBTX
+	statement string
+	cancel    context.CancelFunc
+}
+
+func (d disconnectAfterWrite) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	result, err := d.DBTX.ExecContext(ctx, query, args...)
+	if err == nil && strings.HasPrefix(query, "-- name: "+d.statement+" ") {
+		d.cancel()
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
+	return result, err
+}
+
+func TestIdempotencyDisconnectDuringClaim(t *testing.T) {
+	for _, statement := range []string{"ReserveIdempotencyKey", "TakeOverIdempotencyKey"} {
+		t.Run(statement, func(t *testing.T) {
+			s := testServer(t, app.Config{Mode: app.ModeCloud, UploadDir: t.TempDir()})
+			res, err := s.svc.Setup(t.Context(), "w", "", "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			p, err := s.svc.AuthenticateAPIKey(t.Context(), res.APIKey.Key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := func(ctx context.Context) *http.Request {
+				r := httptest.NewRequestWithContext(context.WithValue(ctx, principalKey, p), "POST", "/v1/x", strings.NewReader(`{}`))
+				r.Header.Set("Idempotency-Key", "disconnect")
+				return r
+			}
+			if statement == "TakeOverIdempotencyKey" {
+				_, err := s.svc.W.ReserveIdempotencyKey(t.Context(), db.ReserveIdempotencyKeyParams{WorkspaceID: p.WorkspaceID, PrincipalID: p.ID,
+					Key: "disconnect", RequestHash: requestHash(req(t.Context()), []byte(`{}`)), CreatedAt: time.Now().Add(-2 * staleReservation).UTC().Format(time.RFC3339Nano)})
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			writes := s.svc.W
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			s.svc.W = db.New(disconnectAfterWrite{DBTX: s.svc.DB, statement: statement, cancel: cancel})
+			runs := 0
+			handler := s.idempotency(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				runs++
+				w.WriteHeader(http.StatusCreated)
+			}))
+			first := httptest.NewRecorder()
+			handler.ServeHTTP(first, req(ctx))
+			if first.Code != statusClientClosed || runs != 0 {
+				t.Fatalf("disconnected request: status %d, handler ran %d times", first.Code, runs)
+			}
+			s.svc.W = writes
+			for attempt := 1; attempt <= 2; attempt++ {
+				retry := httptest.NewRecorder()
+				handler.ServeHTTP(retry, req(t.Context()))
+				replayed := retry.Header().Get("Idempotent-Replayed") == "true"
+				if retry.Code != http.StatusCreated || runs != 1 || replayed != (attempt == 2) {
+					t.Fatalf("retry %d: status %d, handler ran %d times, replayed %t", attempt, retry.Code, runs, replayed)
+				}
+			}
+		})
+	}
+}
 
 // A client that hangs up mid-request (the usual reason to retry with the same Idempotency-Key) gets
 // 499 logged, and the key must be released: storing the 499 would replay an empty 499 for 24 h.
