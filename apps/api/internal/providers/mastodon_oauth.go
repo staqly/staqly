@@ -103,3 +103,11 @@ func (Mastodon) Exchange(ctx context.Context, _ App, redirect, code string, extr
 	}
 	return mastodonSignedIn(ctx, instance, tok.AccessToken)
 }
+
+// Mastodon tokens do not expire. Verify the stored token when the user tests the connection.
+func (m Mastodon) Refresh(ctx context.Context, _ App, creds Credentials) (Credentials, error) {
+	if _, _, err := m.Connect(ctx, creds); err != nil {
+		return nil, err
+	}
+	return creds, nil
+}
