@@ -115,7 +115,9 @@ export function responsiveSuite(mode: 'local' | 'cloud') {
               ...new Set([...problems(top), ...problems({ ...bottom, culprits: [], overlaps: [], mismatched: [] })]),
             ]
 
-            if (top.truncated.length) {
+            if (r.name === 'channels' || r.name === 'composer counters') {
+              expect(top.truncated, 'Channel names must be readable in the list and in the counter').toEqual([])
+            } else if (top.truncated.length) {
               console.info(`${r.name} @${vp.width}: ${top.truncated.length} truncated without a title`)
             }
 

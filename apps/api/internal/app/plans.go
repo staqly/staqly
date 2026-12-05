@@ -652,27 +652,31 @@ func (s *Service) SetPlan(ctx context.Context, workspaceID, planID, until string
 		}
 		exp = v.(string)
 	}
-	reason := "operator"
-	if exp != "" {
-		reason = "operator_comp"
-	}
-	actor := Principal{WorkspaceID: workspaceID, Kind: PrincipalSystem, ID: "operator", Name: "Operator"}
 	err := s.tx(ctx, func(q *db.Queries) error {
-		if err := s.changePlan(ctx, q, actor, planID, exp, reason); err != nil || exp == "" || !s.BillingEnabled() {
-			return err
-		}
-		// At the end date Stripe's subscription is the plan again (applySubscription): read it then, not up to
-		// ten minutes later with the reconcile round, during which a paying workspace would be read-only.
-		end, err := time.Parse(timeFormat, exp)
-		if err != nil {
-			return err
-		}
-		return s.enqueue(ctx, q, workspaceID, "sync_billing", "sync_billing:"+workspaceID, jobPayload{}, end, 0)
+		return s.setOperatorPlan(ctx, q, workspaceID, planID, exp)
 	})
 	if isNotFound(err) {
 		return fmt.Errorf("workspace %s not found", workspaceID)
 	}
 	return err
+}
+
+func (s *Service) setOperatorPlan(ctx context.Context, q *db.Queries, workspaceID, planID, exp string) error {
+	reason := "operator"
+	if exp != "" {
+		reason = "operator_comp"
+	}
+	actor := Principal{WorkspaceID: workspaceID, Kind: PrincipalSystem, ID: "operator", Name: "Operator"}
+	if err := s.changePlan(ctx, q, actor, planID, exp, reason); err != nil || exp == "" || !s.BillingEnabled() {
+		return err
+	}
+	// At the end date Stripe's subscription is the plan again (applySubscription): read it then, not up to
+	// ten minutes later with the reconcile round, during which a paying workspace would be read-only.
+	end, err := time.Parse(timeFormat, exp)
+	if err != nil {
+		return err
+	}
+	return s.enqueue(ctx, q, workspaceID, "sync_billing", "sync_billing:"+workspaceID, jobPayload{}, end, 0)
 }
 
 // Stats is the operator's overview of an instance (server CLI `stats`).

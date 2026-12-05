@@ -209,13 +209,13 @@ the day, and that the card is charged then unless the plan is cancelled before.
 ## How limits are counted
 
 - Limits apply **per workspace**: every API key of a workspace shares its plan.
-- **Seats** are the workspace's members, whatever their role, and each one is billed at the plan's
-  price per user (a team of three on Plus pays 3 × 29 = 87 a month). An invitation adds a seat
-  once it is accepted and the rest of the period is charged at once; removing someone (or someone
-  leaving) takes it away and the unused rest is credited at once (see [credits](#credits)), so a person pays for
-  exactly the days they were a member; during the Starter trial seats are free and the first charge uses the
-  seats at the trial's end. No plan caps the seats. Agents and API keys are not seats and cost
-  nothing.
+- **Seats** are billed per workspace member, whatever their role. Three members on Plus cost 3 × 29 = 87
+  a month. Acceptance of an invitation adds a seat. Leaving or removing a member frees a seat. When the
+  billing worker syncs the count, Stripe charges or [credits](#credits) the remaining time in the period.
+  If several changes reach the worker together, it uses the final count and the time of the latest change.
+  Someone who joins and leaves before that sync incurs no seat charge. Seats are free during the Starter
+  trial. The first invoice uses the seat count at the end of the trial. All plans allow any number of seats.
+  Agents and API keys are free.
 - **Posts to X** are counted because X charges for every post sent through its API: each post and
   thread reply needs one unit (a post with a live link needs 14; X channels remove
   or defang links by default). The plan's posts reset every month. **Extra posts** come in

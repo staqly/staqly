@@ -142,7 +142,7 @@ func (s *Service) repeatStopped(ctx context.Context, workspaceID, postID, reason
 func (s *Service) repeatDay(ctx context.Context, row db.Post, loc *time.Location) int {
 	day := 0
 	for i := 0; i < 1000; i++ {
-		if t, err := time.Parse(timeFormat, row.PublishAt.String); err == nil {
+		if t, err := time.Parse(timeFormat, firstNonEmpty(row.PublishAt.String, row.PublishedAt.String)); err == nil {
 			day = t.In(loc).Day()
 		}
 		if row.RepeatOf == "" {

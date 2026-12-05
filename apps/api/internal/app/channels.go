@@ -1186,12 +1186,13 @@ func (s *Service) TestChannel(ctx context.Context, p Principal, id string) (map[
 		fresh, err := e.Refresh(cctx, app, creds)
 		if err != nil {
 			if errors.Is(err, providers.ErrReauth) { // a platform that can't be reached now is no reason to reconnect
-				s.markChannel(ctx, row.ID, "needs_reconnect", err.Error())
+				s.markChannel(ctx, stored, "needs_reconnect", err.Error())
 			}
 			return map[string]any{"ok": false, "error": truncateRunes(err.Error(), 500)}, nil
 		}
 		if sealed, err := s.seal(fresh); err == nil {
 			if n, err := s.W.RenewChannelCredentials(context.WithoutCancel(ctx), db.RenewChannelCredentialsParams{Credentials: sealed, UpdatedAt: s.now(), ID: row.ID, Was: stored.Credentials}); err == nil && n > 0 {
+				stored.Credentials = sealed
 				s.shareRefresh(ctx, row, creds, fresh)
 			}
 		}
@@ -1199,12 +1200,15 @@ func (s *Service) TestChannel(ctx context.Context, p Principal, id string) (map[
 	default:
 		_, profile, err = e.Connect(s.providerCtx(cctx), map[string]string(creds))
 		if err != nil {
-			s.markChannel(ctx, row.ID, "needs_reconnect", err.Error())
+			var field *providers.ValidationError
+			if errors.Is(err, providers.ErrReauth) || errors.Is(err, providers.ErrRejected) || errors.As(err, &field) {
+				s.markChannel(ctx, stored, "needs_reconnect", err.Error())
+			}
 			return map[string]any{"ok": false, "error": truncateRunes(err.Error(), 500)}, nil
 		}
 	}
-	if row.Status == "needs_reconnect" {
-		s.markChannel(ctx, row.ID, "connected", "")
+	if stored.Status == "needs_reconnect" {
+		s.markChannel(ctx, stored, "connected", "")
 	}
 	return map[string]any{"ok": true, "profile": profile}, nil
 }
@@ -1247,9 +1251,10 @@ func (s *Service) ChannelOptions(ctx context.Context, p Principal, id, key strin
 	return out, nil
 }
 
-func (s *Service) markChannel(ctx context.Context, id, status, lastError string) {
-	if err := s.W.SetChannelHealth(ctx, db.SetChannelHealthParams{Status: status, LastError: truncateRunes(lastError, 500), UpdatedAt: s.now(), ID: id}); err != nil {
-		s.logger(ctx).Warn("channel health not saved", "channel_id", id, "err", err)
+func (s *Service) markChannel(ctx context.Context, checked db.Channel, status, lastError string) {
+	if err := s.W.SetChannelHealth(ctx, db.SetChannelHealthParams{WorkspaceID: checked.WorkspaceID, ID: checked.ID,
+		PreviousStatus: checked.Status, Was: checked.Credentials, Status: status, LastError: truncateRunes(lastError, 500), UpdatedAt: s.now()}); err != nil {
+		s.logger(ctx).Warn("channel health not saved", "channel_id", checked.ID, "err", err)
 	}
 }
 

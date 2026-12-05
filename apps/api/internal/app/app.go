@@ -259,13 +259,14 @@ type Service struct {
 	DB     *sql.DB
 	// Q reads through the pool. Writes outside s.tx go through W, which
 	// takes the same in-process write gate as s.tx (see writeGate).
-	Q      *db.Queries
-	W      *db.Queries
-	writes writeGate
-	Log    *slog.Logger
-	Cfg    Config
-	Now    func() time.Time
-	notify chan struct{}
+	Q           *db.Queries
+	W           *db.Queries
+	writes      writeGate
+	postRetries sync.Map // workspace ID → done channel for the current PostgreSQL post creation retry
+	Log         *slog.Logger
+	Cfg         Config
+	Now         func() time.Time
+	notify      chan struct{}
 
 	// Getenv overrides environment lookups for Env (tests); nil = os.Getenv.
 	Getenv func(string) string
@@ -441,8 +442,12 @@ func IsBusy(err error) bool {
 // defaults) hold as they do under SQLite's single writer. fn must only touch the database (no network,
 // no side effects outside it): it may run more than once.
 func (s *Service) tx(ctx context.Context, fn func(q *db.Queries) error) error {
+	return s.txWorkspace(ctx, "", fn)
+}
+
+func (s *Service) txWorkspace(ctx context.Context, workspaceID string, fn func(q *db.Queries) error) error {
 	if s.pg {
-		return s.txPostgres(ctx, fn)
+		return s.txPostgres(ctx, workspaceID, fn)
 	}
 	if err := s.writes.lock(ctx); err != nil {
 		return err
@@ -496,10 +501,41 @@ func (s *Service) rehearseTx(ctx context.Context, fn func(q *db.Queries) error) 
 // time, so a writer may lose as many rounds as there are writers.
 const txRetryFor = 15 * time.Second
 
-func (s *Service) txPostgres(ctx context.Context, fn func(q *db.Queries) error) error {
+// lockPostRetry serializes retries of concurrent creates against the same monthly quota in this process.
+// The first attempt uses no gate. Waiters hold no database connection, and idle workspace keys disappear.
+func (s *Service) lockPostRetry(ctx context.Context, workspaceID string) (func(), error) {
+	done := make(chan struct{})
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		wait, loaded := s.postRetries.LoadOrStore(workspaceID, done)
+		if !loaded {
+			return func() {
+				s.postRetries.Delete(workspaceID)
+				close(done)
+			}, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-wait.(chan struct{}):
+		}
+	}
+}
+
+func (s *Service) txPostgres(ctx context.Context, workspaceID string, fn func(q *db.Queries) error) error {
 	var err error
 	start := time.Now()
 	for attempt := 0; ; attempt++ {
+		if attempt == 1 && workspaceID != "" {
+			unlock, err := s.lockPostRetry(ctx, workspaceID)
+			if err != nil {
+				return err
+			}
+			defer unlock()
+			start = time.Now() // the wait for this workspace's turn does not use its database retry budget
+		}
 		if attempt > 0 {
 			// Full jitter under a low cap: a writer that lost many rounds waits about as long as a newcomer,
 			// so it is not starved by the fresh transactions that keep winning the row.

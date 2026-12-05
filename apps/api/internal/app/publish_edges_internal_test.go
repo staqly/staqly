@@ -182,7 +182,7 @@ func TestChannelNeedsReconnectOnce(t *testing.T) {
 	}
 
 	other := customChannelFor(t, s, p, "Paused")
-	if err := s.W.SetChannelHealth(ctx, db.SetChannelHealthParams{Status: "disabled", UpdatedAt: s.now(), ID: other}); err != nil {
+	if _, err := s.UpdateChannel(ctx, p, other, ChannelPatch{Status: ptrTo("disabled")}); err != nil {
 		t.Fatal(err)
 	}
 	row, _ = s.Q.GetChannelByID(ctx, other)

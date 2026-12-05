@@ -408,7 +408,7 @@ const ChannelRow = memo(function ChannelRow({
       <ChannelAvatar channel={channel} className="size-10" />
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-sm font-medium">{channel.name}</span>
+          <span className="min-w-0 text-sm font-medium wrap-anywhere">{channel.name}</span>
           <ChannelStatusBadge
             status={channel.status}
             title={(!noteShown && channel.last_error) || undefined}

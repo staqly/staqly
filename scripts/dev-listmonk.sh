@@ -22,7 +22,17 @@ curl -fsS -o /dev/null -c "$jar" -b "$jar" -X POST --data-urlencode "username=$A
   --data-urlencode "password=$ADMIN_PASSWORD" --data-urlencode "nonce=$nonce" --data-urlencode "next=/admin" "$BASE/admin/login"
 api() { curl -fsS -b "$jar" -H 'Content-Type: application/json' "$@"; }
 
-# SMTP: every campaign lands in mailpit.
+# The API user, fresh: an existing one is removed first.
+id=$(api "$BASE/api/users" | python3 -c '
+import json, sys
+print(next((str(u["id"]) for u in json.load(sys.stdin)["data"] if u["username"] == "staqly"), ""))')
+if [ -n "$id" ]; then
+  api -X DELETE "$BASE/api/users/$id" >/dev/null
+fi
+token=$(api -X POST "$BASE/api/users" -d '{"username":"staqly","name":"staqly","type":"api","status":"enabled","user_role_id":1}' |
+  python3 -c 'import json, sys; print(json.load(sys.stdin)["data"]["password"])')
+
+# Updating settings restarts an idle listmonk. Finish the API user writes before this last request.
 api "$BASE/api/settings" | python3 -c '
 import json, sys
 s = json.load(sys.stdin)["data"]
@@ -35,16 +45,6 @@ s["smtp"] = [smtp] + s["smtp"][1:]
 # Uploaded pictures are linked from here (listmonk defaults to port 9000).
 s["app.root_url"] = sys.argv[1]
 print(json.dumps(s))' "$BASE" | api -X PUT "$BASE/api/settings" -d @- >/dev/null
-
-# The API user, fresh: an existing one is removed first.
-id=$(api "$BASE/api/users" | python3 -c '
-import json, sys
-print(next((str(u["id"]) for u in json.load(sys.stdin)["data"] if u["username"] == "staqly"), ""))')
-if [ -n "$id" ]; then
-  api -X DELETE "$BASE/api/users/$id" >/dev/null
-fi
-token=$(api -X POST "$BASE/api/users" -d '{"username":"staqly","name":"staqly","type":"api","status":"enabled","user_role_id":1}' |
-  python3 -c 'import json, sys; print(json.load(sys.stdin)["data"]["password"])')
 
 cat <<OUT
 listmonk is ready: $BASE (admin / $ADMIN_PASSWORD), email in mailpit (http://localhost:8025).

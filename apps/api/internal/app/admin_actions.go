@@ -29,22 +29,29 @@ func (s *Service) AdminSetPlan(ctx context.Context, a Admin, wsID, plan, until s
 	if _, ok := PlanByID(plan); !ok || plan == UnlockedPlan.ID {
 		return invalid("plan", "use starter, plus, pro or business")
 	}
+	exp := ""
 	if until != "" {
-		if _, err := ParseTimeFilter("until", until); err != nil {
+		v, err := ParseTimeFilter("until", until)
+		if err != nil {
 			return invalid("until", "RFC 3339 or YYYY-MM-DD")
 		}
+		exp = v.(string)
 	}
-	if err := s.SetPlan(ctx, wsID, plan, until); err != nil {
-		return err
-	}
-	return s.AdminAudit(ctx, a, "set_plan", wsID, wsID, map[string]any{"plan": plan, "until": until})
+	return s.tx(ctx, func(q *db.Queries) error {
+		if err := s.setOperatorPlan(ctx, q, wsID, plan, exp); err != nil {
+			return err
+		}
+		return s.adminAudit(ctx, q, a, "set_plan", wsID, wsID, map[string]any{"plan": plan, "until": until})
+	})
 }
 
 func (s *Service) AdminClearTrialReview(ctx context.Context, a Admin, wsID string) error {
-	if err := s.ClearTrialReview(ctx, wsID); err != nil {
-		return err
-	}
-	return s.AdminAudit(ctx, a, "clear_trial_review", wsID, wsID, nil)
+	return s.tx(ctx, func(q *db.Queries) error {
+		if err := s.clearTrialReview(ctx, q, wsID); err != nil {
+			return err
+		}
+		return s.adminAudit(ctx, q, a, "clear_trial_review", wsID, wsID, nil)
+	})
 }
 
 func (s *Service) AdminAttach(ctx context.Context, a Admin, wsID, email string) (Invitation, error) {

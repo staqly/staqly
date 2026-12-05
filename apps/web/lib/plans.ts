@@ -164,6 +164,31 @@ export type CompareRow = {
   values: [Cell, Cell, Cell, Cell]
   /** The plan limit the row shows (GET /v1/plans `limits`): live values replace the static ones. */
   limit?: string
+  formatLimit?: (value: number) => string
+}
+
+const GB = 1024 ** 3
+const MB = 1024 ** 2
+
+/** A limit as the comparison table shows it ("1,500", "10 GB", "Unlimited", a check). */
+export function limitCell(row: CompareRow, v: number | boolean): Cell {
+  if (typeof v === 'boolean') {
+    return v
+  }
+
+  if (v === -1) {
+    return 'Unlimited'
+  }
+
+  if (row.formatLimit) {
+    return row.formatLimit(v)
+  }
+
+  if (row.limit === 'storage_bytes' || row.limit === 'max_upload_bytes') {
+    return v >= GB && v % GB === 0 ? `${v / GB} GB` : `${Math.round(v / MB)} MB`
+  }
+
+  return v.toLocaleString('en-US')
 }
 
 /** The comparison table: a value per plan, in PLANS order. */
@@ -282,6 +307,8 @@ export const COMPARE: { category: string; rows: CompareRow[] }[] = [
         label: 'Fresh X statistics reads per month',
         hint: 'Shared workspace limit; viewing cached analytics does not use it',
         values: ['100', '200', '500', '1,000'],
+        limit: 'x_posts_per_period',
+        formatLimit: (credits) => (2 * credits).toLocaleString('en-US'),
       },
     ],
   },
@@ -300,6 +327,8 @@ export const COMPARE: { category: string; rows: CompareRow[] }[] = [
         label: 'Shared AI allowance per month',
         hint: 'Estimated provider cost in USD. Resets monthly; no rollover or automatic overage charges',
         values: ['$1', '$2', '$5', '$10'],
+        limit: 'ai_monthly_cents',
+        formatLimit: (cents) => money(cents / 100, 'usd'),
       },
     ],
   },

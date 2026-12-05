@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/staqly/staqly/apps/api/internal/db"
@@ -129,4 +130,74 @@ func TestMonthlyQuotaChecksAndIncrementsSamePeriod(t *testing.T) {
 	if err != nil || used != 1 {
 		t.Fatalf("December usage = %d, %v", used, err)
 	}
+}
+
+func TestLimitChangesRollBackWithoutAudit(t *testing.T) {
+	s, p, _ := publishTest(t)
+	ctx := context.Background()
+	current := func() []db.ResolveLimitsRow {
+		t.Helper()
+		rows, err := s.Q.ResolveLimits(ctx, db.ResolveLimitsParams{PlanID: "plus", WorkspaceID: p.WorkspaceID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rows
+	}
+	before := current()
+	// Simulate an unavailable audit sink in this test's private database.
+	if _, err := s.DB.Exec("ALTER TABLE admin_audit RENAME TO unavailable_admin_audit"); err != nil {
+		t.Fatal(err)
+	}
+	a := Admin{Email: "ops@example.com"}
+	value := int64(123)
+	for _, err := range []error{
+		s.AdminSetLimit(ctx, a, LimitChannels, "", &value),
+		s.AdminSetLimit(ctx, a, LimitChannels, "plus", &value),
+		s.AdminSetWorkspaceLimit(ctx, a, p.WorkspaceID, LimitChannels, &value, "test"),
+	} {
+		if err == nil {
+			t.Fatal("limit change succeeded without an audit entry")
+		}
+	}
+	if !slices.Equal(current(), before) {
+		t.Fatal("failed audit left a changed default, plan or workspace limit")
+	}
+}
+
+func TestPostQuotaRetryGate(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := new(Service)
+		unlock, err := s.lockPostRetry(t.Context(), "one")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		waiter := make(chan error, 1)
+		go func() {
+			_, err := s.lockPostRetry(ctx, "one")
+			waiter <- err
+		}()
+		synctest.Wait()
+		select {
+		case <-waiter:
+			t.Fatal("another retry entered the same workspace")
+		default:
+		}
+		other, err := s.lockPostRetry(t.Context(), "two")
+		if err != nil {
+			t.Fatal(err)
+		}
+		other()
+		cancel()
+		if err := <-waiter; err != context.Canceled {
+			t.Fatalf("canceled waiter: %v", err)
+		}
+		unlock()
+		for _, key := range []string{"one", "two"} {
+			if _, found := s.postRetries.Load(key); found {
+				t.Fatalf("idle gate retained for %s", key)
+			}
+		}
+	})
 }

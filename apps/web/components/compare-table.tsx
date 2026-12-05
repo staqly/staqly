@@ -28,7 +28,7 @@ import {
   type CompareRow,
   type Interval,
 } from '@/lib/plans'
-import { SIGNUP, btnPrimary, btnSecondary, signupFor } from '@/lib/site'
+import { btnPrimary, btnSecondary, signupFor } from '@/lib/site'
 
 const ICONS: Record<string, ReactNode> = {
   Publishing: <CalendarClock />,
@@ -292,7 +292,10 @@ export function ComparePicker() {
         <p className="text-xs text-muted-foreground tabular-nums">
           {money(perMonth(plan, 'year'), currency)} per user a month billed yearly
         </p>
-        <a href={SIGNUP} className={`${plan.highlight ? btnPrimary : btnSecondary} mt-4 w-full justify-center`}>
+        <a
+          href={signupFor(plan.id)}
+          className={`${plan.highlight ? btnPrimary : btnSecondary} mt-4 w-full justify-center`}
+        >
           {ctaLabel(plan)}
         </a>
         {SECTIONS.map((section) => (

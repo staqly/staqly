@@ -77,3 +77,36 @@ func TestMonthlyRepeatKeepsItsDay(t *testing.T) {
 		t.Fatalf("catching up from Jan 31: %v, want Mar 31", got)
 	}
 }
+
+// A post published immediately has no publish_at on the first row of its repeat chain.
+func TestMonthlyRepeatFromImmediatePublication(t *testing.T) {
+	t.Setenv("TZ", "UTC")
+	s, p, fixture := publishTest(t)
+	ctx := t.Context()
+	_, channel := scriptedChannelOn(t, s, p, "monthlyrepeat")
+	now := time.Date(2027, 1, 31, 9, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	post, err := s.CreatePost(ctx, p, PostInput{Collection: fixture.CollectionID, Title: "Month end", Content: "Month end", PublishNow: true,
+		RepeatEvery: "1mo", Targets: []PostTargetInput{{ChannelID: channel}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []time.Time{time.Date(2027, 2, 28, 9, 0, 0, 0, time.UTC), time.Date(2027, 3, 31, 9, 0, 0, 0, time.UTC)} {
+		s.RunDueJobsOnce(ctx)
+		id, err := s.Q.RepeatOfPost(ctx, post.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		post, err = s.GetPost(ctx, p, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if post.PublishAt == nil {
+			t.Fatal("repeat has no scheduled time")
+		}
+		if *post.PublishAt != formatTime(want) {
+			t.Fatalf("after %s: next publication %s, want %s", now, *post.PublishAt, want)
+		}
+		now = want
+	}
+}

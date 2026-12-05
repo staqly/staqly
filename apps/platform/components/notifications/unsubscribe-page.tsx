@@ -22,13 +22,21 @@ const EVENTS: Record<string, string> = {
 
 /** The unsubscribe link of a personal email: turns that kind of email off at once, no sign-in. */
 export function UnsubscribePage() {
-  const run = useMutation({ mutationFn: (token: string) => api.unsubscribe(token) })
+  const run = useMutation({
+    mutationFn: async (token: string) => {
+      if (!token) {
+        throw new Error('Open the full unsubscribe link from your email.')
+      }
+
+      return api.unsubscribe(token)
+    },
+  })
   const started = useRef(false)
 
   useEffect(() => {
     const token = window.location.hash.slice(1)
 
-    if (!started.current && token) {
+    if (!started.current) {
       started.current = true
       run.mutate(token)
     }
