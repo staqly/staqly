@@ -111,6 +111,8 @@ test('email codes: sign-up, workspaces, invitations, roles and isolation', async
     201,
   )
 
+  const restrictedGroup = await (await me.post('/channel-groups', { name: 'Mobile review' })).json()
+
   // 2. The account page lists the sign-in method.
   await page.goto('/settings/account')
   await expect(page.getByTestId('sign-in-methods')).toContainText(owner)
@@ -176,7 +178,7 @@ test('email codes: sign-up, workspaces, invitations, roles and isolation', async
   expect((await edApi.get('/members')).status()).toBe(403)
   expect((await edApi.post('/invitations', { email: addr('x'), role: 'viewer' })).status()).toBe(403)
   await ed.page.goto('/channels?add=1')
-  await expect(ed.page.getByRole('heading', { name: 'Channels', exact: true })).toBeVisible()
+  await expect(ed.page.getByRole('heading', { name: 'Default', exact: true })).toBeVisible()
   await expect(ed.page.getByTestId('add-channel')).toHaveCount(0)
   await expect(ed.page.getByRole('dialog', { name: 'Add channel' })).toHaveCount(0)
   await ed.page.goto('/settings')
@@ -200,9 +202,16 @@ test('email codes: sign-up, workspaces, invitations, roles and isolation', async
   expect((await vwApi.post('/posts', { collection: 'Default', title: 'Nope', content: 'nope' })).status()).toBe(403)
   expect((await vwApi.post(`/posts/${postAId}/publish`, {})).status()).toBe(403)
   await vw.page.goto('/channels?add=1')
-  await expect(vw.page.getByRole('heading', { name: 'Channels', exact: true })).toBeVisible()
+  await expect(vw.page.getByRole('heading', { name: 'Default', exact: true })).toBeVisible()
   await expect(vw.page.getByTestId('add-channel')).toHaveCount(0)
   await expect(vw.page.getByRole('dialog', { name: 'Add channel' })).toHaveCount(0)
+  await vw.page.setViewportSize({ width: 390, height: 844 })
+  await vw.page.goto(`/channels?group=${restrictedGroup.id}`)
+  const strip = vw.page.getByTestId('groups-strip')
+
+  await expect(strip.getByRole('link', { name: 'Mobile review' })).toHaveAttribute('aria-current', 'page')
+  await expect(strip.getByRole('button')).toHaveCount(0)
+  await vw.page.setViewportSize({ width: 1440, height: 900 })
   await vw.page.goto('/posts?compose=1')
   await expect(vw.page.getByRole('heading', { name: 'Default', exact: true })).toBeVisible()
   await expect(vw.page.getByTestId('new-post')).toHaveCount(0)

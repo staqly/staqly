@@ -649,6 +649,38 @@ const groupHref = (g: ChannelGroup) => (g.default ? '/channels' : `/channels?gro
 const paneRow =
   'flex min-h-9 items-center gap-2 rounded-lg py-1.5 pr-2.5 pl-2 text-sm transition-colors hover:bg-muted pointer-coarse:min-h-10 pointer-coarse:pr-10'
 
+function GroupActions({
+  group,
+  onEdit,
+  onDelete,
+  className,
+}: {
+  group: ChannelGroup
+  onEdit: () => void
+  onDelete: () => void
+  className: string
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon-sm" variant="ghost" aria-label={`Actions for the group ${group.name}`} className={className}>
+          <Ellipsis />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem onSelect={onEdit}>
+          <Pencil /> Edit
+        </DropdownMenuItem>
+        {!group.default && (
+          <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+            <Trash2 /> Delete group
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 /** One group in the pane: its icon, name and channel count, a menu, and a drop target for channel rows. */
 function GroupRow({
   canManage,
@@ -697,28 +729,12 @@ function GroupRow({
         </span>
       </Link>
       {canManage && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={`Actions for the group ${group.name}`}
-              className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100"
-            >
-              <Ellipsis />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem onSelect={onEdit}>
-              <Pencil /> Edit
-            </DropdownMenuItem>
-            {!group.default && (
-              <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-                <Trash2 /> Delete group
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <GroupActions
+          group={group}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100"
+        />
       )}
     </li>
   )
@@ -783,10 +799,12 @@ function GroupsStrip({
   groups,
   selected,
   onCreate,
+  actions,
 }: {
   groups: ChannelGroup[]
   selected: string
   onCreate?: () => void
+  actions?: React.ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const fade = useScrollFade(ref)
@@ -806,11 +824,14 @@ function GroupsStrip({
   )
 
   return (
-    <nav aria-label="Channel groups" className="border-b md:hidden" data-testid="groups-strip">
+    <nav aria-label="Channel groups" className="flex items-center border-b md:hidden" data-testid="groups-strip">
       <div
         ref={ref}
         data-fade={fade.fade ?? undefined}
-        className={cn('scrollbar-none flex items-center gap-1.5 overflow-x-auto px-4 py-2', fade.className)}
+        className={cn(
+          'scrollbar-none flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-4 py-2',
+          fade.className,
+        )}
       >
         {onCreate && (
           <button
@@ -832,6 +853,7 @@ function GroupsStrip({
           ),
         )}
       </div>
+      {actions}
     </nav>
   )
 }
@@ -1047,6 +1069,17 @@ export function ChannelsPage() {
             groups={channelGroups}
             selected={groupFilter}
             onCreate={canManage ? () => setNaming({}) : undefined}
+            actions={
+              canManage &&
+              openGroup && (
+                <GroupActions
+                  group={openGroup}
+                  onEdit={() => setNaming({ group: openGroup })}
+                  onDelete={() => setDeleting(openGroup)}
+                  className="mr-4 size-10 shrink-0"
+                />
+              )
+            }
           />
         )}
         <PageContainer>
@@ -1063,8 +1096,8 @@ export function ChannelsPage() {
                       <FolderPlus /> New group
                     </Button>
                   )}
-                  {/* Without a channel yet, the empty state below holds the one Add channel. */}
-                  {!!all?.length && (
+                  {/* The ungrouped empty state has its own Add channel button. */}
+                  {(byGroups || !!all?.length) && (
                     <Button onClick={() => add.setOpen(true)} data-testid="add-channel">
                       <Plus /> Add channel
                     </Button>
