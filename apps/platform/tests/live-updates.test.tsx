@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { insertMedia, mediaKeys, useLiveMedia } from '@/components/media/media-cache'
 import { LiveUpdates } from '@/components/shell/live-updates'
 import { api, type Media, type MediaLibraryItem, type MediaPage, type Post, type StashEvent } from '@/lib/api'
-import { progressOf } from '@/lib/publish-outcome'
+import { forgetOutcome, progressOf } from '@/lib/publish-outcome'
 import { retryToast, undoToast, unpublishToast } from '@/lib/publish-undo'
 import { announceWorkspace, qk } from '@/lib/queries'
 
@@ -322,6 +322,25 @@ describe('live updates', () => {
     qc.clear()
     fetchEvents.mockRestore()
     success.mockRestore()
+  })
+
+  it('a countdown started again after Undo keeps its Undo until its own time is up', () => {
+    vi.useFakeTimers()
+    const info = vi.spyOn(toast, 'info').mockImplementation(() => 1)
+    const post = { id: 'pst_again', title: 'Again', content: 'x', targets: [{}] } as Post
+    const tookUndoAway = () => info.mock.calls.filter(([, o]) => o && 'action' in o && o.action === undefined).length
+
+    undoToast(post, () => {})
+    forgetOutcome(post.id) // Undo
+    vi.advanceTimersByTime(3000)
+    undoToast(post, () => {})
+    vi.advanceTimersByTime(4000) // the first countdown's time
+    expect(tookUndoAway()).toBe(0)
+    vi.advanceTimersByTime(3000) // its own
+    expect(tookUndoAway()).toBe(1)
+    forgetOutcome(post.id)
+    info.mockRestore()
+    vi.useRealTimers()
   })
 
   it('turns the Unpublishing toast into Unpublished once every channel being taken down settled', async () => {
