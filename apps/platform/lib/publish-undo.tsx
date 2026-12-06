@@ -29,10 +29,22 @@ const FOLLOW_MS = 3 * 60_000
 
 const spinner = <Loader2Icon aria-hidden className="size-4 animate-spin" />
 
+// The latest toast run per post: a timer of an earlier run (Publish now, Undo, Publish now again) leaves the new one be.
+const runs = new Map<string, object>()
+
+/** Starts a toast run for the post; the returned check says whether it is still the current one and awaited. */
+function startRun(postId: string) {
+  const run = {}
+
+  runs.set(postId, run)
+
+  return () => runs.get(postId) === run && isAwaited(postId)
+}
+
 /** After `ms`, a toast still waiting for its outcome says it goes on and closes. */
-function stillAfter(postId: string, text: string, description: string, ms: number) {
+function stillAfter(current: () => boolean, postId: string, text: string, description: string, ms: number) {
   setTimeout(() => {
-    if (isAwaited(postId)) {
+    if (current()) {
       toast.info(text, {
         id: publishToastId(postId),
         description: `${description}: open it to follow it.`,
@@ -79,6 +91,7 @@ export function undoToast(saved: Post, onUndone: (draft: Post) => void) {
   const until = Date.now() + delay
   const id = publishToastId(saved.id)
   const description = postTitle(saved, 60)
+  const current = startRun(saved.id)
 
   awaitOutcome(saved.id, description, false, Math.max(1, saved.targets?.length ?? 0))
   toast.info(<Countdown until={until} />, {
@@ -100,7 +113,7 @@ export function undoToast(saved: Post, onUndone: (draft: Post) => void) {
     },
   })
   setTimeout(() => {
-    if (isAwaited(saved.id)) {
+    if (current()) {
       // Too late to undo: the post is going out. The same info toast, a spinner in place of its icon.
       toast.info(<Progress postId={saved.id} />, {
         id,
@@ -110,7 +123,7 @@ export function undoToast(saved: Post, onUndone: (draft: Post) => void) {
       })
     }
   }, delay)
-  stillAfter(saved.id, 'Still publishing', description, delay + FOLLOW_MS)
+  stillAfter(current, saved.id, 'Still publishing', description, delay + FOLLOW_MS)
 }
 
 /**
@@ -119,6 +132,7 @@ export function undoToast(saved: Post, onUndone: (draft: Post) => void) {
  */
 export function retryToast(post: Post, channels: number) {
   const description = postTitle(post, 60)
+  const current = startRun(post.id)
 
   awaitOutcome(post.id, description, false, channels)
   toast.info(<Progress postId={post.id} />, {
@@ -127,7 +141,7 @@ export function retryToast(post: Post, channels: number) {
     duration: Infinity,
     icon: spinner,
   })
-  stillAfter(post.id, 'Still publishing', description, FOLLOW_MS)
+  stillAfter(current, post.id, 'Still publishing', description, FOLLOW_MS)
 }
 
 /**
@@ -147,7 +161,9 @@ export function unpublishToast(post: Post) {
     return
   }
 
+  const current = startRun(post.id)
+
   awaitOutcome(post.id, description, true, removing, manual)
   toast.info('Unpublishing…', { id, description, duration: Infinity, icon: spinner })
-  stillAfter(post.id, 'Still unpublishing', description, FOLLOW_MS)
+  stillAfter(current, post.id, 'Still unpublishing', description, FOLLOW_MS)
 }
