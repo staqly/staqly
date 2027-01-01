@@ -74,7 +74,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 3: runtime
 # ─────────────────────────────────────────────────────────────────────────────
-FROM alpine:3.24
+FROM alpine:3.25
 
 # ca-certificates: HTTPS for webhooks, watchers and hosted models
 # tzdata:          local times in logs when TZ is set
