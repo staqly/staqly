@@ -18,7 +18,7 @@
     "@staqly/brand": "workspace:*",
     "cn": "^0.5.2",
     "fumadocs-core": "16.19.8",
-    "fumadocs-mdx": "15.6.4",
+    "fumadocs-mdx": "16.1.6",
     "fumadocs-openapi": "12.6.8",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.8",
     "geist": "^1.9.2",
