@@ -378,8 +378,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/bebas-neue':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/caveat':
         specifier: ^5.3.0
         version: 5.3.0
@@ -1158,8 +1158,8 @@ packages:
   '@fontsource/anton@5.3.0':
     resolution: {integrity: sha512-OR1D5n124n2XRs66SbX7IjcOSptljEJE8FcDNnlni2y1/M6KpTx7cU2PIWzTSsBj4WFkHPw24On8qw3qkQZuTw==}
 
-  '@fontsource/bebas-neue@5.3.0':
-    resolution: {integrity: sha512-nCxMEb9Bg9sjNWm9TIOsvHKDMLRUfEZPWpLgYu6m9KavZZVSA/WoHzI5wROwqA+eNwEi/PNBAcB5Co7HA3S0Cw==}
+  '@fontsource/bebas-neue@6.0.0':
+    resolution: {integrity: sha512-5oVH+B/TkhUeZuMNdHbdZU4Zf1zGwpe7HoIFjs6Qw515Yj/j/PsX0jjvHhq3UI9RCfgZKhw+L43660V5vd+d3g==}
 
   '@fontsource/caveat@5.3.0':
     resolution: {integrity: sha512-eHTfzQxFSW9ABERRLNruHoNJmKed2J7pqTUc5lp4a4POMgXGKpxmWj3d9Hz10kmAg6iuTTLe6UagbA4bnsmfQw==}
@@ -6544,7 +6544,7 @@ snapshots:
 
   '@fontsource/anton@5.3.0': {}
 
-  '@fontsource/bebas-neue@5.3.0': {}
+  '@fontsource/bebas-neue@6.0.0': {}
 
   '@fontsource/caveat@5.3.0': {}
 
